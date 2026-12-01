@@ -38,9 +38,9 @@ resources/
     domain/                   # reglas de permisos y acceso por proyecto
     server/                   # consultas de membresía y autorización
   messages/
-    domain/                   # schemas y política de los formularios públicos
-    server/                   # ruta pública, límite de envíos y guardado en D1
-    ui/                       # formulario que muestra el bloque de contacto
+    domain/                   # schemas de los formularios públicos y reglas de la bandeja
+    server/                   # ruta pública, límite de envíos, guardado y bandeja privada
+    ui/                       # formulario del bloque de contacto y pantalla de la bandeja
   <resource>/
     ...                       # se crea al implementar esa capacidad
 shared/                       # código realmente compartido entre recursos
@@ -54,7 +54,9 @@ Cada carpeta de `resources/<resource>/` puede organizarse por responsabilidad �
 
 Las pruebas viven junto al recurso que posee el comportamiento. Un recorrido E2E entre varios recursos se coloca en el recurso dueño del flujo principal. `shared/` contiene solo código agnóstico usado por más de un recurso; un recurso no debe importar detalles privados de otro.
 
-`auth`, `projects`, `site-document`, `blocks` y `editor` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación seguirá siendo un recurso separado.
+`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets` y `messages` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación seguirá siendo un recurso separado.
+
+`messages` posee el formulario público y la bandeja privada. `ui/index.ts` exporta solo el formulario: la bandeja usa Mantine y la página privada la importa directamente, para que el sitio publicado no dependa de ese código.
 
 La autenticación expone `resources/auth/server` como API de servidor y `resources/auth` como contrato de identidad. Las superficies privadas reciben `AuthUser` mediante `withAuthUser()`; las dependencias de Supabase permanecen en la implementación del proveedor. El formulario privado de cambio de contraseña consume ese mismo tipo.
 
@@ -64,7 +66,7 @@ La autenticación expone `resources/auth/server` como API de servidor y `resourc
     /register
     /app/projects
     /app/projects/:projectId/editor
-    /app/projects/:projectId/messages
+    /app/messages?project=:projectId
     /s/:slug
 
 Las rutas privadas comprueban la sesión con `withAuthUser()` y autorizan cada operación por membresía activa y permiso en el servidor; las lecturas y escrituras incluyen esa regla en la consulta del recurso. Nunca usan `created_by` como concesión de acceso. La ruta pública lee solo la versión publicada, no expone el borrador y solo sirve assets incluidos en la lista de referencias validada y guardada con ese snapshot.

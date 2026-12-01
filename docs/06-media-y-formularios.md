@@ -64,7 +64,23 @@ Para agregar otro tipo de formulario, registra en `FORM_DEFINITIONS` el bloque q
 
 El envío requiere JavaScript, porque la página pública hidrata React. El envío sin JavaScript (formulario `x-www-form-urlencoded` con redirección) y un captcha como Turnstile quedan como mejoras posteriores, si el honeypot y el límite no bastan.
 
-La bandeja privada (Issue 19) permitirá listar mensajes, abrir el detalle, marcar como leído y eliminar o archivar.
+## Bandeja privada
+
+`/app/messages` es un panel separado del de proyectos. Un selector lista los proyectos cuyos mensajes puede leer la persona (`canReadMessages` en `GET /api/projects`) y la selección se guarda en la URL como `?project=`; sin ella se abre el primero. Cada bandeja tiene tres vistas: Bandeja (no leídos y leídos), No leídos y Archivados. La lógica vive en `domain/inbox.ts`, `server/inbox.ts` y `server/inbox-handlers.ts` de `resources/messages/`.
+
+| Ruta | Permiso | Uso |
+| --- | --- | --- |
+| `GET /api/projects/{projectId}/messages?view=&cursor=` | `messages:read` | Página de 25 mensajes, conteos y cursor siguiente |
+| `GET /api/projects/{projectId}/messages/{messageId}` | `messages:read` | Mensaje completo |
+| `PATCH /api/projects/{projectId}/messages/{messageId}` | `messages:manage` | `{ "action": "mark_read" \| "archive" \| "restore" }` |
+| `DELETE /api/projects/{projectId}/messages/{messageId}` | `messages:manage` | Borrado definitivo |
+
+- **Lectura:** la lista incluye nombre, email y un extracto de 140 caracteres; el texto completo solo viaja en el detalle.
+- **Marcado automático:** al abrir un mensaje no leído, la interfaz envía `mark_read` si la persona tiene `messages:manage`. Si falla, el mensaje se sigue leyendo y queda un botón para reintentarlo.
+- **Contenido no interpretable:** si `readStoredFormSubmission` devuelve `null`, la bandeja lo indica, nunca muestra el JSON en bruto y permite archivarlo o eliminarlo.
+- **Presentación:** el mensaje se muestra como texto, nunca como HTML. Eliminar pide confirmación.
+
+Un miembro con `messages:read` pero sin `project:read` no ve el proyecto en el selector y solo llega a la bandeja por su URL (`/app/messages?project=:projectId`).
 
 ## Exportación Astro
 
