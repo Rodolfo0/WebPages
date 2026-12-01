@@ -1,13 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { getPlatformProxy } from 'wrangler';
 import { readStoredFormSubmission } from '../..';
 import { handleCreateFormSubmission, recordFormSubmission } from '../../server';
 import { ipBucketKey } from '../../server/rate-limit';
+import { createTemporaryD1 } from './temporary-d1';
 
 /**
  * Exercises the contact form SQL against a real local D1 (Miniflare/workerd).
@@ -23,36 +19,15 @@ const fields = { name: 'Ana López', email: 'ana@example.test', message: 'Hola, 
 const FORM_ID = 'block-contact';
 const valid = { formId: FORM_ID, formType: 'contact', fields };
 
-let stateDirectory: string;
 let database: D1Database;
-let disposeProxy: (() => Promise<void>) | undefined;
+let dispose: (() => Promise<void>) | undefined;
 
 test.beforeAll(async () => {
-  stateDirectory = mkdtempSync(join(tmpdir(), 'site-creator-messages-'));
-  const configPath = join(stateDirectory, 'wrangler.json');
-  writeFileSync(configPath, JSON.stringify({
-    name: 'site-creator-messages-integration',
-    compatibility_date: '2026-10-13',
-    d1_databases: [{
-      binding: 'DB',
-      database_name: 'site-creator-d1',
-      database_id: '00000000-0000-4000-8000-000000000000',
-      migrations_dir: resolve('database/d1/migrations'),
-    }],
-  }));
-  const persistTo = join(stateDirectory, 'state');
-  execFileSync(resolve('node_modules/.bin/wrangler'), [
-    'd1', 'migrations', 'apply', 'site-creator-d1', '--local', '--config', configPath, '--persist-to', persistTo,
-  ], { stdio: 'pipe', env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' } });
-
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({ configPath, persist: { path: join(persistTo, 'v3') } });
-  database = proxy.env.DB;
-  disposeProxy = proxy.dispose;
+  ({ database, dispose } = await createTemporaryD1());
 });
 
 test.afterAll(async () => {
-  await disposeProxy?.();
-  if (stateDirectory) rmSync(stateDirectory, { recursive: true, force: true });
+  await dispose?.();
 });
 
 function publishedDocument(contactProps: Record<string, unknown>) {
