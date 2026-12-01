@@ -31,6 +31,14 @@ pnpm test:e2e
   por sí mismo los orígenes ajenos antes del handler; ese caso se cubre en las
   pruebas unitarias. El envío desde la página publicada queda para el E2E del
   Issue 28, cuando exista `/s/:slug` (Issue 22).
+- La integración de la bandeja
+  (`resources/messages/tests/integration/inbox.integration.spec.ts`) usa la
+  misma D1 temporal, creada por `temporary-d1.ts`. Comprueba cada operación con
+  owner, roles con y sin permisos, membresía inactiva y usuario ajeno; el
+  aislamiento entre proyectos; la paginación de mensajes con la misma fecha y
+  las transiciones de estado. En el Worker local comprueba el `401` sin sesión
+  y el `403` sin `Origin`. El recorrido desde el envío hasta la bandeja queda
+  para el E2E del Issue 28.
 - `test:e2e` recorre la interfaz con Playwright: inicia sesión con una cuenta de
   prueba ya confirmada, comprueba la redirección a `/app/projects`, cierra sesión
   desde el panel de proyectos y valida en el servidor que la sesión terminó. No

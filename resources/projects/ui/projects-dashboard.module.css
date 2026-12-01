@@ -1,6 +1,6 @@
 .page {
   min-height: 100svh;
-  padding: clamp(1rem, 4vw, 2.75rem);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
   background:
     radial-gradient(ellipse at 96% -8%, rgb(225 228 255 / 58%), transparent 30rem),
     var(--background);
@@ -266,10 +266,6 @@
 }
 
 @media (max-width: 45rem) {
-  .page {
-    padding: 1.15rem;
-  }
-
   .header {
     align-items: flex-start;
   }

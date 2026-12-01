@@ -21,6 +21,8 @@ Esta es la convención de estilos para el dashboard, el editor y los bloques del
 - No uses Tailwind para volver a definir el aspecto o los estados de un control Mantine. Evita aplicar sobre esos controles clases de color, fondo, borde, radio, sombra, padding, foco o estado disabled. La tipografía de la interfaz usa los componentes de texto de Mantine; Tailwind puede posicionarlos y dimensionar su contenedor.
 - Coloca cada componente junto al recurso que lo posee, normalmente en `resources/<recurso>/ui/`. Crea componentes en `shared/` solo cuando exista reutilización real entre recursos; la convención visual compartida viene del tema Mantine, no de imports entre recursos.
 
+La navegación entre paneles privados vive en `shared/ui/panel-shell.tsx`; las pantallas de cada panel no la repiten. En móvil (hasta 52rem) sigue siendo lateral: se colapsa a una franja de iconos y se expande sobre el contenido, que queda inerte hasta que se cierra. Los enlaces conservan su nombre accesible cuando solo se ve el icono.
+
 El proveedor de Mantine pertenece al layout privado de `/app` en `app/app/layout.tsx`, no al layout raíz que también pueda alojar rutas públicas. Así el shell y el tema del dashboard/editor no se convierten en dependencias del sitio publicado.
 
 ## Bloques: estilos propiedad del renderizador

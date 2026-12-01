@@ -66,7 +66,6 @@ export default function ProjectsDashboard() {
   const [projectToDelete, setProjectToDelete] = useState<ProjectSummary | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [signOutBusy, setSignOutBusy] = useState(false);
 
   const loadProjects = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -196,24 +195,6 @@ export default function ProjectsDashboard() {
     }
   }
 
-  async function signOut() {
-    setSignOutBusy(true);
-    setLoadError('');
-    try {
-      const response = await fetch('/api/auth/logout', { method: 'POST' });
-      if (!response.ok) {
-        const result = await response.json() as ApiResult;
-        setLoadError(result.message ?? 'No se pudo cerrar la sesión.');
-        return;
-      }
-      router.push('/');
-    } catch {
-      setLoadError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
-    } finally {
-      setSignOutBusy(false);
-    }
-  }
-
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -231,9 +212,6 @@ export default function ProjectsDashboard() {
             </div>
           ) : (
             <div className={styles.headerActions}>
-              <Button variant="default" onClick={signOut} loading={signOutBusy}>
-                Cerrar sesión
-              </Button>
               <Button onClick={openCreateForm}>Crear proyecto</Button>
             </div>
           )}

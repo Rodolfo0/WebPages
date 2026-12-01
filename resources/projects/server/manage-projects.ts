@@ -81,6 +81,15 @@ export async function listProjects(database: D1Database, authUser: AuthUser) {
                 AND delete_permission.permission_code = 'project:delete'
             )
           THEN 1 ELSE 0 END`,
+        canReadMessages: sql<number>`CASE
+          WHEN ${projectRoles.kind} = 'system_owner'
+            OR EXISTS (
+              SELECT 1 FROM project_role_permissions AS messages_permission
+              WHERE messages_permission.project_id = ${projects.id}
+                AND messages_permission.role_id = ${projectRoles.id}
+                AND messages_permission.permission_code = 'messages:read'
+            )
+          THEN 1 ELSE 0 END`,
         updatedAt: projects.updatedAt,
       })
       .from(projects)
@@ -105,6 +114,7 @@ export async function listProjects(database: D1Database, authUser: AuthUser) {
       hasPublished: project.hasPublished === 1,
       canEdit: project.canEdit === 1,
       canDelete: project.canDelete === 1,
+      canReadMessages: project.canReadMessages === 1,
     }));
   } catch {
     throw new ProjectManagementError();
