@@ -33,7 +33,7 @@ pnpm test:e2e
   Issue 28, cuando exista `/s/:slug` (Issue 22).
 - La integración de la bandeja
   (`resources/messages/tests/integration/inbox.integration.spec.ts`) usa la
-  misma D1 temporal, creada por `temporary-d1.ts`. Comprueba cada operación con
+  misma D1 temporal, creada por `shared/testing/temporary-d1.ts`. Comprueba cada operación con
   owner, roles con y sin permisos, membresía inactiva y usuario ajeno; el
   aislamiento entre proyectos; la paginación de mensajes con la misma fecha y
   las transiciones de estado. En el Worker local comprueba el `401` sin sesión

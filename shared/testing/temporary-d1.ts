@@ -9,11 +9,11 @@ import { getPlatformProxy } from 'wrangler';
  * Wrangler, so integration suites never touch the developer's local data.
  */
 export async function createTemporaryD1() {
-  const stateDirectory = mkdtempSync(join(tmpdir(), 'site-creator-messages-'));
+  const stateDirectory = mkdtempSync(join(tmpdir(), 'site-creator-d1-'));
   try {
     const configPath = join(stateDirectory, 'wrangler.json');
     writeFileSync(configPath, JSON.stringify({
-      name: 'site-creator-messages-integration',
+      name: 'site-creator-integration',
       compatibility_date: '2026-10-13',
       d1_databases: [{
         binding: 'DB',

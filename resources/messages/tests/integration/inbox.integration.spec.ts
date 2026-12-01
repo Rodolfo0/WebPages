@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { ProjectPermissionCode } from '../../../../database/d1/schema';
 import { type MessageAction, type MessageStatus, parseInboxCursor } from '../../domain/inbox';
 import { applyMessageAction, deleteMessage, getMessage, listMessages } from '../../server/inbox';
-import { createTemporaryD1 } from './temporary-d1';
+import { createTemporaryD1 } from '../../../../shared/testing/temporary-d1';
 
 /** Exercises the private inbox SQL, mainly its access rules, against a real local D1. */
 
