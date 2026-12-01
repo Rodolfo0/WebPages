@@ -1,0 +1,97 @@
+.shell {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  background: var(--background);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100svh;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow: hidden auto;
+  padding: 1.5rem 0.75rem;
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.toggle,
+.backdrop {
+  display: none;
+}
+
+.content {
+  min-width: 0;
+  grid-column: 2;
+}
+
+/* Keep in sync with the media query in panel-shell.tsx. */
+@media (max-width: 52rem) {
+  .shell {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+
+  /* Wider than its column when expanded, so it covers the content instead of squeezing it. */
+  .sidebar {
+    z-index: 100;
+    width: 3.25rem;
+    height: 100dvh;
+    padding: 0.5rem 0.25rem;
+    transition: width 160ms ease;
+  }
+
+  .sidebar[data-expanded='true'] {
+    width: min(15rem, 80vw);
+    box-shadow: 0 12px 28px rgb(31 42 78 / 14%);
+  }
+
+  .toggle {
+    display: flex;
+    padding-inline: 0.2rem;
+  }
+
+  .backdrop {
+    position: fixed;
+    z-index: 99;
+    inset: 0;
+    display: block;
+    background: rgb(23 27 43 / 40%);
+  }
+
+  .content {
+    grid-row: 1;
+  }
+
+  /* Only the icons fit in the rail; the labels stay for assistive technology. */
+  .sidebar[data-expanded='false'] .itemLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sidebar[data-expanded='false'] .itemIcon {
+    margin-inline-end: 0;
+  }
+
+  .sidebar[data-expanded='true'] .itemLabel {
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}

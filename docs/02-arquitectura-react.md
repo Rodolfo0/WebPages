@@ -45,6 +45,7 @@ resources/
     ...                       # se crea al implementar esa capacidad
 shared/                       # código realmente compartido entre recursos
   http/                       # lectura de cuerpos con límite y comprobación de origen
+  ui/                         # marco común de los paneles privados
 database/
   d1/                         # esquema, acceso, configuración y migraciones D1
   supabase/                   # configuración y migraciones PostgreSQL de Auth
@@ -68,6 +69,8 @@ La autenticación expone `resources/auth/server` como API de servidor y `resourc
     /app/projects/:projectId/editor
     /app/messages?project=:projectId
     /s/:slug
+
+Proyectos y Mensajes son paneles separados. Comparten el grupo `app/app/(panels)/`, cuyo layout monta `PanelShell` (`shared/ui/panel-shell.tsx`) con la navegación y el cierre de sesión. El editor queda fuera del grupo y usa toda la ventana.
 
 Las rutas privadas comprueban la sesión con `withAuthUser()` y autorizan cada operación por membresía activa y permiso en el servidor; las lecturas y escrituras incluyen esa regla en la consulta del recurso. Nunca usan `created_by` como concesión de acceso. La ruta pública lee solo la versión publicada, no expone el borrador y solo sirve assets incluidos en la lista de referencias validada y guardada con ese snapshot.
 
