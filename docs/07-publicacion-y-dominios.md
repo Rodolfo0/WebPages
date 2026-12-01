@@ -95,13 +95,15 @@ reservados, en `resources/projects/domain/project.ts`.
 | --- | --- |
 | Publicado y no archivado | `200` |
 | Inexistente, sin publicar, archivado o con formato inválido | `404`, con la misma página |
-| Válido salvo por las mayúsculas | `308` a minúsculas, sin consultar D1 |
+| Válido salvo por las mayúsculas | `308` a minúsculas con los mismos parámetros, sin consultar D1 |
 | Fallo de D1 | `500`, sin detalle |
 
 - Al cambiar un slug, el anterior deja de resolver y queda libre. No hay
   redirecciones desde slugs anteriores.
 - La ruta no tiene `error.tsx` a propósito: con él, Vinext responde `200` cuando
   falla D1.
+- Un snapshot ilegible responde `404` y registra `published_snapshot_unreadable`
+  con los IDs del proyecto y de la versión, sin contenido.
 - Las respuestas no se almacenan en caché hasta que el Issue 23 defina la
   política.
 - Hasta el Issue 22 la página muestra solo el título del snapshot y no se

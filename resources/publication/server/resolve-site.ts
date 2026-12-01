@@ -7,7 +7,8 @@ import type { PublishedSite } from '../domain/published-site';
  * Only the snapshot referenced by `published_version_id` is read, never the draft, and the project
  * must not be archived. A missing, unpublished or archived project, a malformed slug and an
  * unreadable snapshot all resolve to null, so callers answer the same way for each of them. A
- * database failure is thrown instead: it must not be presented as a site that does not exist.
+ * database failure is thrown instead: it must not be presented as a site that does not exist. An
+ * unreadable snapshot is a live site that stopped working, so it is logged, with ids and no content.
  */
 export async function resolvePublishedSite(database: D1Database, slug: string): Promise<PublishedSite | null> {
   if (!isSlug(slug)) return null;
@@ -23,16 +24,22 @@ export async function resolvePublishedSite(database: D1Database, slug: string): 
   `).bind(slug).first<{ projectId: string; siteVersionId: string; documentJson: string }>();
   if (!row) return null;
 
-  let document: unknown;
+  const { projectId, siteVersionId } = row;
+  const document = parseSnapshot(row.documentJson);
+  if (!document) {
+    console.error('published_snapshot_unreadable', { projectId, siteVersionId });
+    return null;
+  }
+  return { projectId, siteVersionId, document };
+}
+
+function parseSnapshot(json: string): Record<string, unknown> | null {
   try {
-    document = JSON.parse(row.documentJson) as unknown;
+    const value = JSON.parse(json) as unknown;
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null;
   } catch {
     return null;
   }
-  if (document === null || typeof document !== 'object' || Array.isArray(document)) return null;
-  return {
-    projectId: row.projectId,
-    siteVersionId: row.siteVersionId,
-    document: document as Record<string, unknown>,
-  };
 }

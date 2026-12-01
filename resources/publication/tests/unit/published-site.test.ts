@@ -7,6 +7,13 @@ describe('canonicalSitePath', () => {
     expect(canonicalSitePath('API')).toBe('/s/api');
   });
 
+  it('keeps the query string', () => {
+    expect(canonicalSitePath('Mi-Sitio', { utm_source: 'mail', ref: 'a b&c=ñ' })).toBe('/s/mi-sitio?utm_source=mail&ref=a+b%26c%3D%C3%B1');
+    expect(canonicalSitePath('Ana', { tag: ['x', 'y'], empty: '', none: undefined })).toBe('/s/ana?tag=x&tag=y&empty=');
+    expect(canonicalSitePath('Ana', {})).toBe('/s/ana');
+    expect(canonicalSitePath('ana', { a: '1' })).toBeNull();
+  });
+
   it.each(['mi-sitio', '', 'Mi Sitio', 'Mi_Sitio', '-Ana', 'ÁNA', '//EVIL.example', '..%2FAPI', '../API', 'A\\B', 'A'.repeat(64)])(
     'does not redirect %j',
     (slug) => expect(canonicalSitePath(slug)).toBeNull(),

@@ -35,7 +35,7 @@ pnpm test:e2e
   ruta real en el Worker local. El servidor de desarrollo de Vinext bloquea
   por sí mismo los orígenes ajenos antes del handler; ese caso se cubre en las
   pruebas unitarias. El envío desde la página publicada queda para el E2E del
-  Issue 28, cuando exista `/s/:slug` (Issue 22).
+  Issue 28, cuando `/s/:slug` muestre los bloques del sitio (Issue 22).
 - La integración de la bandeja
   (`resources/messages/tests/integration/inbox.integration.spec.ts`) usa la
   misma D1 temporal, creada por `shared/testing/temporary-d1.ts`. Comprueba cada operación con

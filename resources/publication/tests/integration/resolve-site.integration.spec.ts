@@ -92,5 +92,10 @@ test.describe('public route in the local Worker', () => {
     const response = await request.get('/s/Mi-Sitio', { maxRedirects: 0 });
     expect(response.status()).toBe(308);
     expect(new URL(response.headers().location, 'http://local.test').pathname).toBe('/s/mi-sitio');
+
+    const withQuery = await request.get('/s/Mi-Sitio?utm_source=mail&tag=x&tag=y', { maxRedirects: 0 });
+    expect(withQuery.status()).toBe(308);
+    const { pathname, search } = new URL(withQuery.headers().location, 'http://local.test');
+    expect(pathname + search).toBe('/s/mi-sitio?utm_source=mail&tag=x&tag=y');
   });
 });
