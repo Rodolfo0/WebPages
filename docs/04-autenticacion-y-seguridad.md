@@ -126,6 +126,8 @@ El acceso público a archivos tiene una excepción acotada: solo se sirve un ass
 
 El formulario de contacto es la otra excepción pública. `POST /api/sites/{slug}/messages` no requiere sesión, pero solo crea mensajes en un proyecto no archivado cuyo snapshot publicado tenga, con el id y el tipo que indica la petición, un bloque de formulario visible con `formEnabled`. Exige `Origin` igual al de la aplicación, acepta solo JSON de hasta 16 KiB y responde con el mismo `404` cuando el slug no existe, no está publicado, está archivado o no ofrece el formulario. Sus respuestas no incluyen IDs del proyecto ni datos de sus miembros. El límite por IP usa un HMAC con `FORM_RATE_LIMIT_SECRET`; la IP en claro no se guarda ni se registra. La ruta no escribe logs con el cuerpo, el email, el nombre, el mensaje ni la IP.
 
+La bandeja (`/api/projects/{projectId}/messages`) es privada. Listar y abrir exigen `messages:read`; marcar como leído, archivar, restaurar y eliminar exigen `messages:manage`. Cada consulta filtra por proyecto e incluye el permiso. Un proyecto o mensaje inexistente, un mensaje de otro proyecto y la falta de permiso responden con el mismo `404`. Las mutaciones exigen `Origin` igual al de la aplicación y sus respuestas no incluyen contenido del mensaje. Las rutas `GET` no cambian datos, y ningún error registra ni devuelve el contenido de un mensaje.
+
 ## Reglas de seguridad
 
 - No almacenar contraseñas, hashes, tokens de sesión ni códigos de recuperación en D1.
@@ -150,4 +152,5 @@ El formulario de contacto es la otra excepción pública. `POST /api/sites/{slug
 - Subida de archivos no permitidos.
 - Enlaces con protocolos inseguros.
 - Recuperación de contraseña sin revelar si un email existe.
+- Bandeja: matriz de permisos por operación, aislamiento entre proyectos y `404` uniforme.
 - Formulario público: origen, tamaño, honeypot, límite de envíos y `404` uniforme sin datos del proyecto.

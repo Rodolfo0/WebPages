@@ -144,6 +144,8 @@ El servidor resuelve `project_id` y `site_version_id` desde el slug y la versió
 
 Para `contact`, versión 1, el objeto es `{"name": "...", "email": "...", "message": "..."}`. La migración `0004` recrea la tabla desde el formato anterior de una columna por campo; si había filas, las convierte a ese objeto con `form_id = 'legacy-contact'` y `site_version_id` nulo.
 
+La bandeja cambia `status` mediante acciones con estado de origen: `mark_read` (`unread` → `read`), `archive` (`unread` o `read` → `archived`) y `restore` (`archived` → `read`). El estado de origen forma parte del `UPDATE`, de modo que una acción tardía no deshace otra; si no corresponde, el estado no cambia. Eliminar borra la fila. El listado se ordena por `created_at` e `id` descendentes y pagina con ambos, porque `created_at` solo tiene precisión de un segundo.
+
 ### form_submission_rate_limits
 
 - project_id
