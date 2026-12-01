@@ -13,7 +13,12 @@ pnpm test:e2e
 - `test:unit` descubre pruebas Vitest en los recursos. Usa Node para reglas y
   handlers; las pruebas de componentes pueden seleccionar JSDOM y React
   Testing Library.
-- `test:integration` levanta Vinext con el runtime local de Cloudflare en el
+- `test:integration` ejecuta primero las pruebas `*.integration.test.ts` con
+  Vitest (`vitest.integration.config.ts`). Son las que importan código de
+  servidor que arrastra los bloques: Playwright no puede cargar sus CSS Modules.
+  Después ejecuta las `*.integration.spec.ts` con Playwright. `test:unit` excluye
+  las carpetas `tests/integration/`.
+- La parte de Playwright levanta Vinext con el runtime local de Cloudflare en el
   puerto `5180` y llama la ruta real de login contra el proyecto Supabase de
   prueba. Usa credenciales incorrectas deliberadamente, por lo que no crea una
   cuenta.

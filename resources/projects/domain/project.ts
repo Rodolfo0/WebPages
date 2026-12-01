@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSlug } from '../../../shared/slug';
+import { isSlug, SLUG_MAX_LENGTH } from '../../../shared/slug';
 
 const projectNameSchema = z.string().trim().min(1, 'Escribe un nombre para el proyecto.').max(
   120,
@@ -22,17 +22,27 @@ const updateProjectSchema = z.strictObject({
   draftRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
+/**
+ * Words a project cannot choose: paths of the application and likely subdomains. The list only
+ * applies when choosing a slug, so extending it never makes an existing site unreachable.
+ */
 const RESERVED_PROJECT_SLUGS = new Set([
   'admin',
   'api',
   'app',
   'assets',
   'auth',
+  'help',
   'login',
+  'mail',
+  'messages',
+  'projects',
   'public',
   'register',
   's',
   'settings',
+  'status',
+  'www',
 ]);
 
 export class ProjectInputError extends Error {
@@ -53,6 +63,14 @@ export function slugifyProjectName(value: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .replace(/-{2,}/g, '-');
+}
+
+/**
+ * Suggests a slug for a name, shortened to the maximum length. Only suggestions are shortened: a
+ * slug the person wrote is rejected when it is too long instead of being silently changed.
+ */
+export function deriveProjectSlug(name: string) {
+  return slugifyProjectName(name).slice(0, SLUG_MAX_LENGTH).replace(/-+$/, '');
 }
 
 export function normalizeProjectSlug(value: string) {
@@ -76,7 +94,7 @@ export function parseCreateProjectInput(input: unknown) {
   }
 
   const name = result.data.name;
-  return { name, slug: normalizeProjectSlug(result.data.slug ?? name) };
+  return { name, slug: normalizeProjectSlug(result.data.slug ?? deriveProjectSlug(name)) };
 }
 
 export function parseUpdateProjectInput(input: unknown) {
@@ -86,7 +104,7 @@ export function parseUpdateProjectInput(input: unknown) {
   }
 
   const name = result.data.name;
-  const slug = result.data.slug ? normalizeProjectSlug(result.data.slug) : undefined;
+  const slug = result.data.slug === undefined ? undefined : normalizeProjectSlug(result.data.slug);
   const { draftDocument, draftRevision } = result.data;
 
   if (!name && !slug && draftDocument === undefined) {

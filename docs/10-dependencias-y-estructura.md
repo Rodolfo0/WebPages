@@ -108,6 +108,7 @@ database/
   supabase/                  # configuración CLI de Supabase
     migrations/              # SQL de PostgreSQL para Auth
 vitest.config.ts             # configuración central, casos junto al recurso
+vitest.integration.config.ts # integración que Playwright no puede cargar
 playwright.config.ts         # configuración central, casos junto al recurso
 ```
 

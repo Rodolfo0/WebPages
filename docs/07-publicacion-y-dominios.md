@@ -72,9 +72,18 @@ El slug debe:
 - Mantener redirecciones si cambia y el producto decide soportarlas.
 
 El dashboard normaliza acentos, espacios y puntuación antes de validar. Los
-slugs `admin`, `api`, `app`, `assets`, `auth`, `login`, `public`, `register`,
-`s` y `settings` están reservados. Al cambiar un slug, el servidor actualiza la
+slugs `admin`, `api`, `app`, `assets`, `auth`, `help`, `login`, `mail`,
+`messages`, `projects`, `public`, `register`, `s`, `settings`, `status` y `www`
+están reservados. La lista solo se aplica al elegir un slug: ampliarla no deja
+inaccesible un sitio existente, y editar el nombre de un proyecto no vuelve a
+validar un slug que no cambia. Al cambiar un slug, el servidor actualiza la
 columna indexada del proyecto y el slug de su borrador en una sola operación.
+
+El slug sugerido a partir del nombre se recorta a 63 caracteres. El que escribe
+la persona no se recorta: si es demasiado largo o está en blanco, se rechaza.
+
+El formato y la longitud se definen en `shared/slug`; la normalización y los
+reservados, en `resources/projects/domain/project.ts`.
 
 ## Modalidades futuras
 

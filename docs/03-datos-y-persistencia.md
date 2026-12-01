@@ -77,6 +77,10 @@ El slug debe ser único dentro de la modalidad de URL administrada. El dashboard
 normaliza nombres y slugs a minúsculas, números y guiones, y rechaza valores
 vacíos, duplicados y rutas reservadas. Al editarlo se actualizan en la misma
 operación la columna indexada `projects.slug` y `draft_document_json.site.slug`.
+El servidor es dueño de `site.slug`: al guardar un borrador sustituye el valor
+recibido por el del proyecto en la misma sentencia. Los borradores guardados
+antes de esta regla pueden diferir hasta su siguiente guardado; al publicar se
+debe tomar `projects.slug`.
 
 `created_by` conserva quién creó el proyecto, pero no concede acceso. La autorización se deriva de `project_members`. Cada proyecto tiene un único rol de sistema `owner`, asignable a un máximo de tres membresías activas. Al crear el proyecto, se crean en una sola transacción el rol y la membresía owner inicial. Siempre debe quedar al menos un owner activo.
 

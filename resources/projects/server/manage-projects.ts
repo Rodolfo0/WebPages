@@ -221,7 +221,9 @@ export async function updateProject(
         throw new ProjectInputError('Envía el borrador junto con la revisión sobre la que se editó.');
       }
       baseDraftRevision = details.draftRevision;
-      nextValues.draftDocumentJson = JSON.stringify(validatedDraft);
+      // The server owns `site.slug`: whatever the client sent is replaced by the project's slug in
+      // the same statement, so the column and the document can never disagree.
+      nextValues.draftDocumentJson = sql<string>`json_set(${JSON.stringify(validatedDraft)}, '$.site.slug', ${details.slug ?? projects.slug})`;
     }
     // Every write that changes draft_document_json advances the revision, so a client that
     // edited an older copy is rejected instead of overwriting it.

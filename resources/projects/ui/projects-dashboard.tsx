@@ -20,7 +20,7 @@ import { ArrowUpRight, FolderPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { slugifyProjectName } from '../domain/project';
+import { deriveProjectSlug, slugifyProjectName } from '../domain/project';
 import styles from './projects-dashboard.module.css';
 
 type ProjectSummary = {
@@ -152,7 +152,11 @@ export default function ProjectsDashboard() {
         {
           method: isEditing ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: formName, slug: formSlug }),
+          // An unchanged slug is not sent: it would be validated again as if it had just been
+          // chosen, and saving it advances the draft revision under an open editor.
+          body: JSON.stringify(isEditing && slugifyProjectName(formSlug) === editingProject?.slug
+            ? { name: formName }
+            : { name: formName, slug: formSlug }),
         },
       );
       const result = await response.json() as ApiResult;
@@ -340,7 +344,7 @@ export default function ProjectsDashboard() {
               onChange={(event) => {
                 const nextName = event.currentTarget.value;
                 setFormName(nextName);
-                if (slugIsAutomatic) setFormSlug(slugifyProjectName(nextName));
+                if (slugIsAutomatic) setFormSlug(deriveProjectSlug(nextName));
               }}
               maxLength={120}
               required
