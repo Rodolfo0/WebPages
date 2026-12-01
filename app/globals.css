@@ -9,10 +9,15 @@
   --border: #d8e2e5;
   --muted: #536a73;
   --accent: #0b4a5e;
+  --accent-strong: #073745;
   --accent-soft: #e3f1f5;
   --success: #147d62;
   --warning: #a45c0a;
   --danger: #b4233d;
+  --folder-tangerine: #ffa35f;
+  --folder-lime: #ece56f;
+  --folder-lilac: #c9b6f2;
+  --folder-aqua: #8fd6c8;
 }
 
 @theme inline {

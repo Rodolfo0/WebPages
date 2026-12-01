@@ -10,8 +10,8 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: 'Acceso a tu cuenta',
-  description: 'Regístrate, inicia sesión y recupera el acceso a tu cuenta.',
+  title: 'Site Creator: arma y publica tu portafolio',
+  description: 'Arma tu portafolio sección por sección y publícalo. Crea una cuenta o inicia sesión.',
 };
 
 export default function RootLayout({

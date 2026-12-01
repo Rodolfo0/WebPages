@@ -1,4 +1,5 @@
 import type { AuthEmailLinkPurpose } from '../domain/auth';
+import BrandMark from './brand-mark';
 import styles from './auth.module.css';
 
 export type EmailLinkSearchParams = Promise<{
@@ -18,7 +19,7 @@ export default async function EmailLinkConfirmation({
   return (
     <main className={styles.linkPage}>
       <section className={styles.linkCard}>
-        <p className={styles.authEyebrow}>Tu espacio creativo</p>
+        <BrandMark />
         <h1 className={styles.linkTitle}>
           {complete ? recovery ? 'Recupera tu acceso' : 'Confirma tu cuenta' : 'Enlace incompleto'}
         </h1>
