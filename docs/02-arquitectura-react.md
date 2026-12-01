@@ -41,6 +41,10 @@ resources/
     domain/                   # schemas de los formularios públicos y reglas de la bandeja
     server/                   # ruta pública, límite de envíos, guardado y bandeja privada
     ui/                       # formulario del bloque de contacto y pantalla de la bandeja
+  publication/
+    domain/                   # dirección pública y lectura del snapshot
+    server/                   # resolución de un slug a su versión publicada
+    ui/                       # página pública mínima y página 404
   <resource>/
     ...                       # se crea al implementar esa capacidad
 shared/                       # código realmente compartido entre recursos
@@ -57,7 +61,7 @@ Cada carpeta de `resources/<resource>/` puede organizarse por responsabilidad �
 
 Las pruebas viven junto al recurso que posee el comportamiento. Un recorrido E2E entre varios recursos se coloca en el recurso dueño del flujo principal. `shared/` contiene solo código agnóstico usado por más de un recurso; un recurso no debe importar detalles privados de otro.
 
-`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets` y `messages` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación seguirá siendo un recurso separado.
+`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets`, `messages` y `publication` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación es un recurso separado: hoy resuelve la dirección pública, y los Issues 21 y 22 le añadirán los snapshots y el renderizado. `publication/server` no importa bloques ni CSS, para que `messages` y las pruebas de integración puedan usarlo.
 
 `messages` posee el formulario público y la bandeja privada. `ui/index.ts` exporta solo el formulario: la bandeja usa Mantine y la página privada la importa directamente, para que el sitio publicado no dependa de ese código.
 

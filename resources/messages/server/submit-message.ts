@@ -1,39 +1,18 @@
 import { FORM_RATE_LIMIT_RETENTION_MS, type FormType, publishedFormExists } from '../domain/forms';
+import { resolvePublishedSite } from '../../publication/server';
 import { type RateLimitWindow, rateLimitWindows, retryAfterSeconds } from './rate-limit';
-
-const SITE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SITE_SLUG_MAX = 63;
 
 /**
  * Resolves where a public form submission belongs.
  *
- * Only the snapshot referenced by `published_version_id` is read, never the draft, and the project
- * must not be archived. The snapshot must contain an active form with that block id and type. A
- * missing, unpublished or archived project and a snapshot without that form all resolve to `null`,
- * so the route answers the same way for each of them.
+ * The site is resolved exactly as its public page is, and its snapshot must contain an active form
+ * with that block id and type. Every other case is `null`, so the route answers the same way for
+ * a site that cannot be reached and for one without that form.
  */
 export async function resolveFormTarget(database: D1Database, slug: string, formId: string, formType: FormType) {
-  if (slug.length > SITE_SLUG_MAX || !SITE_SLUG_PATTERN.test(slug)) return null;
-
-  const row = await database.prepare(`
-    SELECT project.id AS "projectId", version.id AS "siteVersionId", version.document_json AS "documentJson"
-    FROM projects AS project
-    INNER JOIN site_versions AS version
-      ON version.id = project.published_version_id
-      AND version.project_id = project.id
-    WHERE project.slug = ? AND project.status <> 'archived'
-    LIMIT 1
-  `).bind(slug).first<{ projectId: string; siteVersionId: string; documentJson: string }>();
-  if (!row) return null;
-
-  let document: unknown;
-  try {
-    document = JSON.parse(row.documentJson) as unknown;
-  } catch {
-    return null;
-  }
-  return publishedFormExists(document, formId, formType)
-    ? { projectId: row.projectId, siteVersionId: row.siteVersionId }
+  const site = await resolvePublishedSite(database, slug);
+  return site && publishedFormExists(site.document, formId, formType)
+    ? { projectId: site.projectId, siteVersionId: site.siteVersionId }
     : null;
 }
 

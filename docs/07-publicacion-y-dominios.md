@@ -85,6 +85,26 @@ la persona no se recorta: si es demasiado largo o está en blanco, se rechaza.
 El formato y la longitud se definen en `shared/slug`; la normalización y los
 reservados, en `resources/projects/domain/project.ts`.
 
+## Resolución de la dirección pública
+
+`/s/:slug` usa `resolvePublishedSite` (`resources/publication/server`):
+
+| Caso | Respuesta |
+| --- | --- |
+| Publicado y no archivado | `200` |
+| Inexistente, sin publicar, archivado o con formato inválido | `404`, con la misma página |
+| Válido salvo por las mayúsculas | `308` a minúsculas, sin consultar D1 |
+| Fallo de D1 | `500`, sin detalle |
+
+- Al cambiar un slug, el anterior deja de resolver y queda libre. No hay
+  redirecciones desde slugs anteriores.
+- La ruta no tiene `error.tsx` a propósito: con él, Vinext responde `200` cuando
+  falla D1.
+- Las respuestas no se almacenan en caché hasta que el Issue 23 defina la
+  política.
+- Hasta el Issue 22 la página muestra solo el título del snapshot y no se
+  indexa.
+
 ## Modalidades futuras
 
 El sistema deberá poder resolver estas formas:

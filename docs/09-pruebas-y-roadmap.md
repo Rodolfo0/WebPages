@@ -44,6 +44,13 @@ pnpm test:e2e
   las transiciones de estado. En el Worker local comprueba el `401` sin sesión
   y el `403` sin `Origin`. El recorrido desde el envío hasta la bandeja queda
   para el E2E del Issue 28.
+- La integración de slugs (`resources/projects/tests/integration/`) comprueba en
+  una D1 temporal la unicidad con creaciones y cambios simultáneos, y que el slug
+  del borrador siempre coincide con el del proyecto. La de publicación
+  (`resources/publication/tests/integration/`) comprueba la resolución de slugs.
+  En el Worker local solo prueba los casos que no consultan D1, porque la base de
+  desarrollo puede no tener tablas; los demás se verifican a mano en un build de
+  producción servido en local.
 - `test:e2e` recorre la interfaz con Playwright: inicia sesión con una cuenta de
   prueba ya confirmada, comprueba la redirección a `/app/projects`, cierra sesión
   desde el panel de proyectos y valida en el servidor que la sesión terminó. No
