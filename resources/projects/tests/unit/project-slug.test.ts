@@ -49,6 +49,11 @@ describe('slugs of new and edited projects', () => {
     expect(() => parseUpdateProjectInput({ slug: 'a'.repeat(64) })).toThrow(ProjectInputError);
   });
 
+  it('leaves reserved words of an update to the server, which knows the current slug', () => {
+    expect(parseUpdateProjectInput({ slug: 'Help' }).slug).toBe('help');
+    expect(() => parseCreateProjectInput({ name: 'Ana', slug: 'Help' })).toThrow('reservado');
+  });
+
   it('rejects a blank slug instead of ignoring it', () => {
     expect(() => parseUpdateProjectInput({ name: 'Ana', slug: '   ' })).toThrow(ProjectInputError);
     expect(() => parseCreateProjectInput({ name: 'Ana', slug: '' })).toThrow(ProjectInputError);

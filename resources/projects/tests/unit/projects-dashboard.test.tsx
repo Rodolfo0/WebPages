@@ -42,7 +42,7 @@ describe('ProjectsDashboard slugs', () => {
   const slugInput = () => screen.getByRole('textbox', { name: /Slug/, hidden: true });
   const submit = (name: string) => fireEvent.submit(screen.getByRole('button', { name, hidden: true }).closest('form')!);
 
-  it('renames a project without sending a slug that did not change, even if it is now reserved', async () => {
+  it('renames a project without sending a slug that was not edited', async () => {
     fireEvent.change(await openEdit(), { target: { value: 'Centro de ayuda' } });
     submit('Guardar cambios');
     await waitFor(() => expect(sent('PATCH')).toEqual([{ name: 'Centro de ayuda' }]));
@@ -53,6 +53,23 @@ describe('ProjectsDashboard slugs', () => {
     fireEvent.change(slugInput(), { target: { value: 'ayuda-ana' } });
     submit('Guardar cambios');
     await waitFor(() => expect(sent('PATCH')).toEqual([{ name: 'Ayuda', slug: 'ayuda-ana' }]));
+  });
+
+  it('sends a slug that was typed again, because the copy on screen may be stale', async () => {
+    await openEdit();
+    fireEvent.change(slugInput(), { target: { value: 'hel' } });
+    fireEvent.change(slugInput(), { target: { value: 'help' } });
+    submit('Guardar cambios');
+    await waitFor(() => expect(sent('PATCH')).toEqual([{ name: 'Ayuda', slug: 'help' }]));
+  });
+
+  it('forgets that the slug was edited when the dialog is opened again', async () => {
+    await openEdit();
+    fireEvent.change(slugInput(), { target: { value: 'otra' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar', hidden: true }));
+    fireEvent.change(await openEdit(), { target: { value: 'Nuevo nombre' } });
+    submit('Guardar cambios');
+    await waitFor(() => expect(sent('PATCH')).toEqual([{ name: 'Nuevo nombre' }]));
   });
 
   it('sends a cleared slug so the server can reject it', async () => {

@@ -75,8 +75,10 @@ El dashboard normaliza acentos, espacios y puntuación antes de validar. Los
 slugs `admin`, `api`, `app`, `assets`, `auth`, `help`, `login`, `mail`,
 `messages`, `projects`, `public`, `register`, `s`, `settings`, `status` y `www`
 están reservados. La lista solo se aplica al elegir un slug: ampliarla no deja
-inaccesible un sitio existente, y editar el nombre de un proyecto no vuelve a
-validar un slug que no cambia. Al cambiar un slug, el servidor actualiza la
+inaccesible un sitio existente. El servidor permite que un proyecto conserve un
+slug que ya tenía aunque ahora esté reservado, y reenviarlo sin cambios no toca
+el borrador ni adelanta su revisión. El dashboard solo envía el slug si la
+persona edita el campo. Al cambiar un slug, el servidor actualiza la
 columna indexada del proyecto y el slug de su borrador en una sola operación.
 
 El slug sugerido a partir del nombre se recorta a 63 caracteres. El que escribe

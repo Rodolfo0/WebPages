@@ -73,7 +73,16 @@ export function deriveProjectSlug(name: string) {
   return slugifyProjectName(name).slice(0, SLUG_MAX_LENGTH).replace(/-+$/, '');
 }
 
-export function normalizeProjectSlug(value: string) {
+export function isReservedProjectSlug(slug: string) {
+  return RESERVED_PROJECT_SLUGS.has(slug);
+}
+
+export function reservedSlugError() {
+  return new ProjectInputError('Ese slug está reservado. Elige otro.');
+}
+
+/** Normalizes a slug and checks its format, but not whether it may be chosen. */
+function normalizeSlugFormat(value: string) {
   const slug = slugifyProjectName(value);
   if (!slug) {
     throw new ProjectInputError('El slug debe incluir al menos una letra o un número.');
@@ -81,9 +90,12 @@ export function normalizeProjectSlug(value: string) {
   if (!isSlug(slug)) {
     throw new ProjectInputError('El slug debe tener hasta 63 caracteres y usar minúsculas, números y guiones.');
   }
-  if (RESERVED_PROJECT_SLUGS.has(slug)) {
-    throw new ProjectInputError('Ese slug está reservado. Elige otro.');
-  }
+  return slug;
+}
+
+export function normalizeProjectSlug(value: string) {
+  const slug = normalizeSlugFormat(value);
+  if (isReservedProjectSlug(slug)) throw reservedSlugError();
   return slug;
 }
 
@@ -104,7 +116,8 @@ export function parseUpdateProjectInput(input: unknown) {
   }
 
   const name = result.data.name;
-  const slug = result.data.slug === undefined ? undefined : normalizeProjectSlug(result.data.slug);
+  // Reserved words are checked by `updateProject`: a project may keep the one it already has.
+  const slug = result.data.slug === undefined ? undefined : normalizeSlugFormat(result.data.slug);
   const { draftDocument, draftRevision } = result.data;
 
   if (!name && !slug && draftDocument === undefined) {

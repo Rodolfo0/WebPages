@@ -78,7 +78,8 @@ normaliza nombres y slugs a minúsculas, números y guiones, y rechaza valores
 vacíos, duplicados y rutas reservadas. Al editarlo se actualizan en la misma
 operación la columna indexada `projects.slug` y `draft_document_json.site.slug`.
 El servidor es dueño de `site.slug`: al guardar un borrador sustituye el valor
-recibido por el del proyecto en la misma sentencia. Los borradores guardados
+recibido por el del proyecto en la misma sentencia, salvo que la columna tenga
+un formato inválido (solo posible en filas insertadas a mano). Los borradores guardados
 antes de esta regla pueden diferir hasta su siguiente guardado; al publicar se
 debe tomar `projects.slug`.
 
