@@ -45,6 +45,7 @@ resources/
     ...                       # se crea al implementar esa capacidad
 shared/                       # código realmente compartido entre recursos
   http/                       # lectura de cuerpos con límite y comprobación de origen
+  slug/                       # formato y longitud de los slugs
   testing/                    # D1 temporal para las suites de integración
   ui/                         # marco común de los paneles privados
 database/

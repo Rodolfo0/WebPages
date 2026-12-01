@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { SLUG_PATTERN } from '../../../shared/slug';
 
 const HEX_COLOR_PATTERN = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
-const SITE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PAGE_PATH_PATTERN = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/?)*$/;
 const BLOCK_TYPE_PATTERN = /^[a-z][a-z0-9-]*$/;
 const ID_MAX_LENGTH = 128;
@@ -103,7 +103,7 @@ const idSchema = z.string().trim().min(1).max(ID_MAX_LENGTH);
 
 const siteSchema = z.strictObject({
   title: z.string().trim().min(1).max(120),
-  slug: z.string().regex(SITE_SLUG_PATTERN, {
+  slug: z.string().regex(SLUG_PATTERN, {
     message: 'El slug debe usar minúsculas, números y guiones entre palabras.',
   }),
   description: z.string().trim().max(160).optional(),

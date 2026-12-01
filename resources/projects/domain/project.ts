@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSlug } from '../../../shared/slug';
 
 const projectNameSchema = z.string().trim().min(1, 'Escribe un nombre para el proyecto.').max(
   120,
@@ -21,7 +22,6 @@ const updateProjectSchema = z.strictObject({
   draftRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
-const PROJECT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED_PROJECT_SLUGS = new Set([
   'admin',
   'api',
@@ -60,7 +60,7 @@ export function normalizeProjectSlug(value: string) {
   if (!slug) {
     throw new ProjectInputError('El slug debe incluir al menos una letra o un número.');
   }
-  if (slug.length > 63 || !PROJECT_SLUG_PATTERN.test(slug)) {
+  if (!isSlug(slug)) {
     throw new ProjectInputError('El slug debe tener hasta 63 caracteres y usar minúsculas, números y guiones.');
   }
   if (RESERVED_PROJECT_SLUGS.has(slug)) {
