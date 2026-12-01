@@ -51,7 +51,7 @@
 
   .sidebar[data-expanded='true'] {
     width: min(15rem, 80vw);
-    box-shadow: 0 12px 28px rgb(31 42 78 / 14%);
+    box-shadow: 0 12px 28px rgb(10 37 48 / 14%);
   }
 
   .toggle {
@@ -64,7 +64,7 @@
     z-index: 99;
     inset: 0;
     display: block;
-    background: rgb(23 27 43 / 40%);
+    background: rgb(10 37 48 / 40%);
   }
 
   .content {
