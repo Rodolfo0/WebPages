@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSlug, SLUG_MAX_LENGTH } from '../../../shared/slug';
 
 const projectNameSchema = z.string().trim().min(1, 'Escribe un nombre para el proyecto.').max(
   120,
@@ -21,18 +22,27 @@ const updateProjectSchema = z.strictObject({
   draftRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
-const PROJECT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/**
+ * Words a project cannot choose: paths of the application and likely subdomains. The list only
+ * applies when choosing a slug, so extending it never makes an existing site unreachable.
+ */
 const RESERVED_PROJECT_SLUGS = new Set([
   'admin',
   'api',
   'app',
   'assets',
   'auth',
+  'help',
   'login',
+  'mail',
+  'messages',
+  'projects',
   'public',
   'register',
   's',
   'settings',
+  'status',
+  'www',
 ]);
 
 export class ProjectInputError extends Error {
@@ -55,17 +65,37 @@ export function slugifyProjectName(value: string) {
     .replace(/-{2,}/g, '-');
 }
 
-export function normalizeProjectSlug(value: string) {
+/**
+ * Suggests a slug for a name, shortened to the maximum length. Only suggestions are shortened: a
+ * slug the person wrote is rejected when it is too long instead of being silently changed.
+ */
+export function deriveProjectSlug(name: string) {
+  return slugifyProjectName(name).slice(0, SLUG_MAX_LENGTH).replace(/-+$/, '');
+}
+
+export function isReservedProjectSlug(slug: string) {
+  return RESERVED_PROJECT_SLUGS.has(slug);
+}
+
+export function reservedSlugError() {
+  return new ProjectInputError('Ese slug está reservado. Elige otro.');
+}
+
+/** Normalizes a slug and checks its format, but not whether it may be chosen. */
+function normalizeSlugFormat(value: string) {
   const slug = slugifyProjectName(value);
   if (!slug) {
     throw new ProjectInputError('El slug debe incluir al menos una letra o un número.');
   }
-  if (slug.length > 63 || !PROJECT_SLUG_PATTERN.test(slug)) {
+  if (!isSlug(slug)) {
     throw new ProjectInputError('El slug debe tener hasta 63 caracteres y usar minúsculas, números y guiones.');
   }
-  if (RESERVED_PROJECT_SLUGS.has(slug)) {
-    throw new ProjectInputError('Ese slug está reservado. Elige otro.');
-  }
+  return slug;
+}
+
+export function normalizeProjectSlug(value: string) {
+  const slug = normalizeSlugFormat(value);
+  if (isReservedProjectSlug(slug)) throw reservedSlugError();
   return slug;
 }
 
@@ -76,7 +106,7 @@ export function parseCreateProjectInput(input: unknown) {
   }
 
   const name = result.data.name;
-  return { name, slug: normalizeProjectSlug(result.data.slug ?? name) };
+  return { name, slug: normalizeProjectSlug(result.data.slug ?? deriveProjectSlug(name)) };
 }
 
 export function parseUpdateProjectInput(input: unknown) {
@@ -86,7 +116,8 @@ export function parseUpdateProjectInput(input: unknown) {
   }
 
   const name = result.data.name;
-  const slug = result.data.slug ? normalizeProjectSlug(result.data.slug) : undefined;
+  // Reserved words are checked by `updateProject`: a project may keep the one it already has.
+  const slug = result.data.slug === undefined ? undefined : normalizeSlugFormat(result.data.slug);
   const { draftDocument, draftRevision } = result.data;
 
   if (!name && !slug && draftDocument === undefined) {

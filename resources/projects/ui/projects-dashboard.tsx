@@ -20,7 +20,7 @@ import { ArrowUpRight, FolderPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { slugifyProjectName } from '../domain/project';
+import { deriveProjectSlug, slugifyProjectName } from '../domain/project';
 import styles from './projects-dashboard.module.css';
 
 type ProjectSummary = {
@@ -61,6 +61,7 @@ export default function ProjectsDashboard() {
   const [formName, setFormName] = useState('');
   const [formSlug, setFormSlug] = useState('');
   const [slugIsAutomatic, setSlugIsAutomatic] = useState(true);
+  const [slugEdited, setSlugEdited] = useState(false);
   const [formError, setFormError] = useState('');
   const [formBusy, setFormBusy] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<ProjectSummary | null>(null);
@@ -130,6 +131,7 @@ export default function ProjectsDashboard() {
     setFormName(project.name);
     setFormSlug(project.slug);
     setSlugIsAutomatic(false);
+    setSlugEdited(false);
     setFormError('');
     setFormOpened(true);
   }
@@ -152,7 +154,11 @@ export default function ProjectsDashboard() {
         {
           method: isEditing ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: formName, slug: formSlug }),
+          // A slug the person did not touch is not sent: this copy may be stale. One they typed
+          // is always sent, even if it looks unchanged, and the server decides what changes.
+          body: JSON.stringify(isEditing && !slugEdited
+            ? { name: formName }
+            : { name: formName, slug: formSlug }),
         },
       );
       const result = await response.json() as ApiResult;
@@ -340,7 +346,7 @@ export default function ProjectsDashboard() {
               onChange={(event) => {
                 const nextName = event.currentTarget.value;
                 setFormName(nextName);
-                if (slugIsAutomatic) setFormSlug(slugifyProjectName(nextName));
+                if (slugIsAutomatic) setFormSlug(deriveProjectSlug(nextName));
               }}
               maxLength={120}
               required
@@ -352,6 +358,7 @@ export default function ProjectsDashboard() {
               value={formSlug}
               onChange={(event) => {
                 setSlugIsAutomatic(false);
+                setSlugEdited(true);
                 setFormSlug(event.currentTarget.value);
               }}
               maxLength={160}

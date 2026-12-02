@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { SQLiteAsyncDialect } from 'drizzle-orm/sqlite-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../../../../database/d1/client';
 import { createPortfolioTemplate } from '../../domain/portfolio-template';
@@ -46,10 +48,12 @@ describe('draft revision control', () => {
 
     await expect(updateProject(database, authUser, 'project-1', { draftDocument, draftRevision: 3 }))
       .resolves.toMatchObject({ draftRevision: 4 });
-    expect(updateChain.set).toHaveBeenCalledWith(expect.objectContaining({
-      draftDocumentJson: JSON.stringify(draftDocument),
-      draftRevision: expect.anything(),
-    }));
+    const [values] = updateChain.set.mock.calls[0] as [{ draftDocumentJson: SQL; draftRevision: unknown }];
+    expect(values.draftRevision).toEqual(expect.anything());
+    // The validated draft is stored with the slug of the project row, not with the client's.
+    const { sql, params } = new SQLiteAsyncDialect().sqlToQuery(values.draftDocumentJson);
+    expect(sql).toMatch(/^json_set\(\?, '\$\.site\.slug', CASE WHEN [\s\S]+ THEN "projects"\."slug" ELSE \? END\)$/);
+    expect(params).toEqual([JSON.stringify(draftDocument), draftDocument.site.slug]);
   });
 
   it('rejects a draft based on an older revision', async () => {

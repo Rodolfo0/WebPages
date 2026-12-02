@@ -11,7 +11,7 @@
     "start": "vinext start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "test:unit": "vitest run",
-    "test:integration": "playwright test --project=integration",
+    "test:integration": "vitest run --config vitest.integration.config.ts && playwright test --project=integration",
     "test:e2e": "playwright test --project=e2e",
     "test:auth": "vitest run resources/auth/tests/unit",
     "db:generate": "drizzle-kit generate --config database/d1/drizzle.config.ts",

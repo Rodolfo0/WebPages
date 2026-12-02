@@ -13,10 +13,14 @@ import type { AuthUser } from '../../auth';
 import { createSiteDocumentSchema } from '../../site-document';
 import { projectAccessDenied, ProjectAccessError } from '../domain/access';
 import { ProjectSlugConflictError } from './create-project';
-import { ProjectInputError } from '../domain/project';
+import { isReservedProjectSlug, ProjectInputError, reservedSlugError } from '../domain/project';
 import { projectPermissionPredicate } from './access';
 
 const projectDocumentSchema = createSiteDocumentSchema(toBlockSchemaRegistry(portfolioBlockRegistry));
+
+/** SQL version of `SLUG_PATTERN`, for the slug stored in the row. */
+const wellFormedSlug = sql`(${projects.slug} NOT GLOB '*[^a-z0-9-]*'
+  AND ${projects.slug} NOT LIKE '-%' AND ${projects.slug} NOT LIKE '%-' AND ${projects.slug} NOT LIKE '%--%')`;
 
 export class ProjectManagementError extends Error {
   readonly code = 'project_management_unavailable';
@@ -214,18 +218,25 @@ export async function updateProject(
     if (details.name !== undefined) nextValues.name = details.name;
     if (details.slug !== undefined) nextValues.slug = details.slug;
     if (details.slug !== undefined) {
-      nextValues.draftDocumentJson = sql<string>`json_set(${projects.draftDocumentJson}, '$.site.slug', ${details.slug})`;
+      // Resending the current slug must not touch the draft nor advance its revision.
+      nextValues.draftDocumentJson = sql<string>`CASE WHEN ${projects.slug} = ${details.slug}
+        THEN ${projects.draftDocumentJson}
+        ELSE json_set(${projects.draftDocumentJson}, '$.site.slug', ${details.slug}) END`;
+      nextValues.draftRevision = sql<number>`${projects.draftRevision} + (${projects.slug} <> ${details.slug})`;
     }
     if (validatedDraft !== undefined) {
       if (details.draftRevision === undefined) {
         throw new ProjectInputError('Envía el borrador junto con la revisión sobre la que se editó.');
       }
       baseDraftRevision = details.draftRevision;
-      nextValues.draftDocumentJson = JSON.stringify(validatedDraft);
-    }
-    // Every write that changes draft_document_json advances the revision, so a client that
-    // edited an older copy is rejected instead of overwriting it.
-    if (nextValues.draftDocumentJson !== undefined) {
+      // The server owns `site.slug`: whatever the client sent is replaced by the project's slug in
+      // the same statement, so the column and the document can never disagree. A malformed column,
+      // which only a manual insert can create, is not copied: the draft would no longer load.
+      const slug = details.slug
+        ?? sql`CASE WHEN ${wellFormedSlug} THEN ${projects.slug} ELSE ${validatedDraft.site.slug} END`;
+      nextValues.draftDocumentJson = sql<string>`json_set(${JSON.stringify(validatedDraft)}, '$.site.slug', ${slug})`;
+      // Every write that changes draft_document_json advances the revision, so a client that
+      // edited an older copy is rejected instead of overwriting it.
       nextValues.draftRevision = sql<number>`${projects.draftRevision} + 1`;
     }
 
@@ -241,6 +252,10 @@ export async function updateProject(
               WHERE conflicting.slug = ${details.slug}
                 AND conflicting.id <> ${projectId}
             )`,
+        // A reserved word can be kept by the project that already has it, but not taken.
+        details.slug !== undefined && isReservedProjectSlug(details.slug)
+          ? eq(projects.slug, details.slug)
+          : sql`1 = 1`,
         baseDraftRevision === undefined
           ? sql`1 = 1`
           : eq(projects.draftRevision, baseDraftRevision),
@@ -257,7 +272,7 @@ export async function updateProject(
     if (updated) return updated;
 
     const [accessibleProject] = await db
-      .select({ id: projects.id, draftRevision: projects.draftRevision })
+      .select({ id: projects.id, slug: projects.slug, draftRevision: projects.draftRevision })
       .from(projects)
       .where(and(
         eq(projects.id, projectId),
@@ -266,6 +281,9 @@ export async function updateProject(
       .limit(1);
 
     if (!accessibleProject) throw projectAccessDenied();
+    if (details.slug !== undefined && isReservedProjectSlug(details.slug) && accessibleProject.slug !== details.slug) {
+      throw reservedSlugError();
+    }
     if (baseDraftRevision !== undefined && accessibleProject.draftRevision !== baseDraftRevision) {
       throw new ProjectDraftConflictError();
     }

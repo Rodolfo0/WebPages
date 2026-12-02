@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { readStoredFormSubmission } from '../..';
 import { handleCreateFormSubmission, recordFormSubmission } from '../../server';
 import { ipBucketKey } from '../../server/rate-limit';
-import { createTemporaryD1 } from './temporary-d1';
+import { createTemporaryD1 } from '../../../../shared/testing/temporary-d1';
 
 /**
  * Exercises the contact form SQL against a real local D1 (Miniflare/workerd).

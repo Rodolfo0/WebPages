@@ -13,7 +13,12 @@ pnpm test:e2e
 - `test:unit` descubre pruebas Vitest en los recursos. Usa Node para reglas y
   handlers; las pruebas de componentes pueden seleccionar JSDOM y React
   Testing Library.
-- `test:integration` levanta Vinext con el runtime local de Cloudflare en el
+- `test:integration` ejecuta primero las pruebas `*.integration.test.ts` con
+  Vitest (`vitest.integration.config.ts`). Son las que importan código de
+  servidor que arrastra los bloques: Playwright no puede cargar sus CSS Modules.
+  Después ejecuta las `*.integration.spec.ts` con Playwright. `test:unit` excluye
+  las carpetas `tests/integration/`.
+- La parte de Playwright levanta Vinext con el runtime local de Cloudflare en el
   puerto `5180` y llama la ruta real de login contra el proyecto Supabase de
   prueba. Usa credenciales incorrectas deliberadamente, por lo que no crea una
   cuenta.
@@ -30,15 +35,22 @@ pnpm test:e2e
   ruta real en el Worker local. El servidor de desarrollo de Vinext bloquea
   por sí mismo los orígenes ajenos antes del handler; ese caso se cubre en las
   pruebas unitarias. El envío desde la página publicada queda para el E2E del
-  Issue 28, cuando exista `/s/:slug` (Issue 22).
+  Issue 28, cuando `/s/:slug` muestre los bloques del sitio (Issue 22).
 - La integración de la bandeja
   (`resources/messages/tests/integration/inbox.integration.spec.ts`) usa la
-  misma D1 temporal, creada por `temporary-d1.ts`. Comprueba cada operación con
+  misma D1 temporal, creada por `shared/testing/temporary-d1.ts`. Comprueba cada operación con
   owner, roles con y sin permisos, membresía inactiva y usuario ajeno; el
   aislamiento entre proyectos; la paginación de mensajes con la misma fecha y
   las transiciones de estado. En el Worker local comprueba el `401` sin sesión
   y el `403` sin `Origin`. El recorrido desde el envío hasta la bandeja queda
   para el E2E del Issue 28.
+- La integración de slugs (`resources/projects/tests/integration/`) comprueba en
+  una D1 temporal la unicidad con creaciones y cambios simultáneos, y que el slug
+  del borrador siempre coincide con el del proyecto. La de publicación
+  (`resources/publication/tests/integration/`) comprueba la resolución de slugs.
+  En el Worker local solo prueba los casos que no consultan D1, porque la base de
+  desarrollo puede no tener tablas; los demás se verifican a mano en un build de
+  producción servido en local.
 - `test:e2e` recorre la interfaz con Playwright: inicia sesión con una cuenta de
   prueba ya confirmada, comprueba la redirección a `/app/projects`, cierra sesión
   desde el panel de proyectos y valida en el servidor que la sesión terminó. No

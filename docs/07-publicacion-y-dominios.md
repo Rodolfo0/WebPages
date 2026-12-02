@@ -72,9 +72,42 @@ El slug debe:
 - Mantener redirecciones si cambia y el producto decide soportarlas.
 
 El dashboard normaliza acentos, espacios y puntuación antes de validar. Los
-slugs `admin`, `api`, `app`, `assets`, `auth`, `login`, `public`, `register`,
-`s` y `settings` están reservados. Al cambiar un slug, el servidor actualiza la
+slugs `admin`, `api`, `app`, `assets`, `auth`, `help`, `login`, `mail`,
+`messages`, `projects`, `public`, `register`, `s`, `settings`, `status` y `www`
+están reservados. La lista solo se aplica al elegir un slug: ampliarla no deja
+inaccesible un sitio existente. El servidor permite que un proyecto conserve un
+slug que ya tenía aunque ahora esté reservado, y reenviarlo sin cambios no toca
+el borrador ni adelanta su revisión. El dashboard solo envía el slug si la
+persona edita el campo. Al cambiar un slug, el servidor actualiza la
 columna indexada del proyecto y el slug de su borrador en una sola operación.
+
+El slug sugerido a partir del nombre se recorta a 63 caracteres. El que escribe
+la persona no se recorta: si es demasiado largo o está en blanco, se rechaza.
+
+El formato y la longitud se definen en `shared/slug`; la normalización y los
+reservados, en `resources/projects/domain/project.ts`.
+
+## Resolución de la dirección pública
+
+`/s/:slug` usa `resolvePublishedSite` (`resources/publication/server`):
+
+| Caso | Respuesta |
+| --- | --- |
+| Publicado y no archivado | `200` |
+| Inexistente, sin publicar, archivado o con formato inválido | `404`, con la misma página |
+| Válido salvo por las mayúsculas | `308` a minúsculas con los mismos parámetros, sin consultar D1 |
+| Fallo de D1 | `500`, sin detalle |
+
+- Al cambiar un slug, el anterior deja de resolver y queda libre. No hay
+  redirecciones desde slugs anteriores.
+- La ruta no tiene `error.tsx` a propósito: con él, Vinext responde `200` cuando
+  falla D1.
+- Un snapshot ilegible responde `404` y registra `published_snapshot_unreadable`
+  con los IDs del proyecto y de la versión, sin contenido.
+- Las respuestas no se almacenan en caché hasta que el Issue 23 defina la
+  política.
+- Hasta el Issue 22 la página muestra solo el título del snapshot y no se
+  indexa.
 
 ## Modalidades futuras
 
