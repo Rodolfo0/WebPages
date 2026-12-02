@@ -89,7 +89,9 @@ reservados, en `resources/projects/domain/project.ts`.
 
 ## Resolución de la dirección pública
 
-`/s/:slug` usa `resolvePublishedSite` (`resources/publication/server`):
+`/s/:slug` usa `resolvePublishedSite` (`resources/publication/server`), que busca
+la dirección administrada `/s/<slug>` en `site_addresses` (ver «Direcciones del
+sitio»):
 
 | Caso | Respuesta |
 | --- | --- |
@@ -109,29 +111,62 @@ reservados, en `resources/projects/domain/project.ts`.
 - Hasta el Issue 22 la página muestra solo el título del snapshot y no se
   indexa.
 
-## Modalidades futuras
+## Direcciones del sitio
 
-El sistema deberá poder resolver estas formas:
+El slug es la dirección administrada del proyecto, no su identidad: la identidad
+es `projects.id`. El slug es único en toda la plataforma porque también podrá
+servir como subdominio. Las direcciones por las que se sirve un sitio se guardan
+en `site_addresses` como hostname más prefijo de ruta, lo que cubre estas formas:
 
-1. Subruta administrada: /s/mi-portafolio.
-2. Dominio propio por proyecto: www.estudio-ejemplo.com.
+1. Subruta administrada: /s/mi-portafolio. Existe para todos los proyectos.
+2. Dominio propio por proyecto: www.estudio-ejemplo.com, con prefijo `/`.
 3. Subdominio bajo un dominio compartido: mi-portafolio.producto.com.
 4. Dominio propio compartido con subrutas: misitio.com/portafolio.
 
-La resolución futura debe considerar hostname y prefijo de ruta. No debe asumir que el slug es suficiente para identificar un sitio.
+Hoy solo existe la primera. La fila `/s/<slug>` de cada proyecto la mantienen
+triggers de D1 a partir de `projects.slug`, que sigue siendo la fuente de verdad:
+la aplicación nunca la escribe. Las demás formas usarán filas `custom_domain`
+cuando exista la gestión de dominios. Falta definir si el subdominio
+administrado será una fila propia o se derivará del slug.
+
+`resolvePublishedSiteAt(database, { hostname, pathname })` resuelve cualquier
+dirección; acepta un `URL` tal cual. Hoy solo lo usa `resolvePublishedSite`, con
+la dirección administrada:
+
+- Primero busca un dominio propio verificado del hostname y elige el prefijo más
+  largo que contenga la ruta. Solo se consideran prefijos de hasta tres segmentos
+  con formato de slug.
+- Si el hostname no tiene dominios verificados, busca `/s/<slug>`. Un dominio
+  propio nunca sirve direcciones administradas, ni las de otros proyectos.
+- Primero elige la dirección y después comprueba el proyecto. Si el prefijo más
+  largo pertenece a un proyecto sin publicar o archivado, la respuesta es `404`;
+  no se usa un prefijo más corto.
+- Devuelve el snapshot, la dirección encontrada y `pagePath`, la ruta de la
+  página dentro del sitio (por ejemplo `/blog` para `/s/ana/blog`).
+- Las filas `pending` o `failed` no participan en la resolución.
+
+Nunca uses el `site.slug` de un snapshot para resolver ni para construir URLs:
+los snapshots son inmutables y conservan el slug que tenía el proyecto al
+publicarse. El formulario de contacto sigue usando
+`/api/sites/{slug}/messages`. Funciona también en un dominio propio, porque
+todo proyecto conserva su dirección administrada.
 
 ## Dominio propio
 
-La implementación futura necesitará:
+`site_addresses` ya guarda el hostname, el prefijo, el estado de verificación
+y la dirección principal; su unicidad impide que dos proyectos reclamen la misma
+dirección. La implementación futura necesitará además:
 
-- Registro del hostname y prefijo de ruta.
-- Estado de verificación.
+- Registro y normalización del hostname y el prefijo desde el panel, con
+  rechazo del host de la propia aplicación.
 - Instrucciones DNS.
 - Comprobación de propiedad.
 - Emisión o gestión de certificado TLS.
-- Prevención de colisiones entre propietarios.
 - Redirección de HTTP a HTTPS.
-- Manejo de dominio principal y aliases.
+- Enrutar en el Worker las peticiones de otros hosts hacia la página pública,
+  que hoy solo existe en `/s/:slug`.
+- Cambiar la dirección principal: hoy siempre es la administrada, y al promover
+  otra hay que desmarcarla en la misma operación.
 
 La compra de dominios y la configuración DNS no forman parte del MVP.
 

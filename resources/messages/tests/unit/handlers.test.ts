@@ -15,10 +15,32 @@ function publishedDocument(contactProps: Record<string, unknown> = { formEnabled
   ] }] });
 }
 
-const publishedSite = (documentJson = publishedDocument()) => ({ projectId: 'project-1', siteVersionId: 'version-1', documentJson });
+/** Row of the site resolver: the managed address `/s/mi-portafolio` and its active snapshot. */
+const publishedSite = (documentJson = publishedDocument(), overrides: Partial<SiteRow> = {}): SiteRow => ({
+  kind: 'managed_path',
+  hostname: null,
+  pathPrefix: '/s/mi-portafolio',
+  isPrimary: 1,
+  projectId: 'project-1',
+  status: 'published',
+  siteVersionId: 'version-1',
+  documentJson,
+  ...overrides,
+});
+
+type SiteRow = {
+  kind: string;
+  hostname: string | null;
+  pathPrefix: string;
+  isPrimary: number;
+  projectId: string;
+  status: string;
+  siteVersionId: string | null;
+  documentJson: string | null;
+};
 
 function fakeDatabase(options: {
-  site?: { projectId: string; siteVersionId: string; documentJson: string } | null;
+  site?: SiteRow | null;
   counts?: number[];
   inserted?: boolean;
   failBatch?: boolean;
@@ -85,8 +107,7 @@ describe('public contact submission route', () => {
     expect(await response.json()).toEqual({ ok: true });
 
     expect(queries[0].sql).toContain('project.published_version_id');
-    expect(queries[0].sql).toContain("project.status <> 'archived'");
-    expect(queries[0].bindings).toEqual(['mi-portafolio']);
+    expect(queries[0].bindings).toContain('/s/mi-portafolio');
 
     const insert = batches[0].find((statement) => statement.sql.includes('INSERT INTO form_submissions'))!;
     expect(insert.bindings.slice(1, 7)).toEqual(['project-1', 'version-1', 'block-contact', 'contact', 1, JSON.stringify(fields)]);
@@ -137,6 +158,8 @@ describe('public contact submission route', () => {
 
   it.each([
     ['an unknown slug', { site: null }, valid],
+    ['an archived project', { site: publishedSite(publishedDocument(), { status: 'archived' }) }, valid],
+    ['an unpublished project', { site: publishedSite(publishedDocument(), { siteVersionId: null, documentJson: null }) }, valid],
     ['a snapshot without an enabled form', { site: publishedSite(publishedDocument({ formEnabled: false })) }, valid],
     ['a hidden contact block', { site: publishedSite(publishedDocument({ formEnabled: true, hidden: true })) }, valid],
     ['a snapshot published before the form existed', { site: publishedSite(publishedDocument({})) }, valid],

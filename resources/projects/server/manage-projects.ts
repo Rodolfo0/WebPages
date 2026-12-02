@@ -328,6 +328,6 @@ export async function deleteProject(
 
 function isProjectSlugConstraintError(error: unknown) {
   return error instanceof Error
-    && /projects_slug_uidx|projects\.slug/i.test(error.message);
+    && /projects_slug_uidx|projects\.slug|site_addresses_managed_path_uidx/i.test(error.message);
 }
 
