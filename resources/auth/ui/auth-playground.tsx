@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LayoutTemplate, MonitorSmartphone, Rocket } from 'lucide-react';
 import type { AuthUser } from '../domain/auth';
+import BrandMark from './brand-mark';
 import PasswordResetForm from './password-reset-form';
+import SectionStack from './section-stack';
 import styles from './auth.module.css';
 
 type ViewState = 'loading' | 'signed_out' | 'signed_in' | 'unavailable';
@@ -49,14 +50,14 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
       ? 'Crea tu cuenta'
       : mode === 'recover'
         ? 'Recupera el acceso'
-        : 'Vuelve a tus proyectos';
+        : 'Inicia sesión';
   const description = view === 'signed_in'
-    ? wantsPasswordReset ? 'Guarda una contraseña nueva para tu cuenta.' : 'Tu sesión está activa. Te llevamos a tus proyectos.'
+    ? wantsPasswordReset ? 'Guarda una contraseña nueva para tu cuenta.' : 'Tu sesión está activa.'
     : mode === 'signup'
-      ? 'Crea un espacio para diseñar y publicar tu portafolio.'
+      ? 'Empieza con un portafolio completo y cámbialo a tu gusto.'
       : mode === 'recover'
-        ? 'Te enviaremos instrucciones para recuperar tu cuenta.'
-        : 'Inicia sesión para continuar con tus proyectos.';
+        ? 'Te enviaremos un enlace para elegir otra contraseña.'
+        : 'Sigue con tus proyectos donde los dejaste.';
 
   useEffect(() => {
     navigateRef.current = navigate;
@@ -244,25 +245,9 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
 
   return (
     <main className={styles.authPage}>
-      <aside className={styles.showcase} aria-label="Site Creator">
-        <BrandMark />
-        <div className={styles.showcaseCopy}>
-          <p className={styles.showcaseTitle}>Diseña tu portafolio sección por sección.</p>
-          <p className={styles.showcaseText}>
-            Combina bloques listos, edita su contenido y revisa cómo se ve en escritorio y móvil antes de publicar.
-          </p>
-        </div>
-        <EditorPreview />
-        <ul className={styles.featureList}>
-          <li><LayoutTemplate size={16} aria-hidden="true" /> Secciones listas para usar</li>
-          <li><MonitorSmartphone size={16} aria-hidden="true" /> Vista previa adaptable</li>
-          <li><Rocket size={16} aria-hidden="true" /> Publica cuando esté listo</li>
-        </ul>
-      </aside>
       <div className={styles.formPanel}>
-        <div className={styles.formPanelBrand}><BrandMark /></div>
+        <BrandMark />
         <section className={styles.authCard}>
-          <p className={styles.authEyebrow}>Tu espacio creativo</p>
           <h1 className={styles.authTitle}>{heading}</h1>
           <p className={styles.authDescription}>{description}</p>
 
@@ -298,7 +283,7 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
                   disabled={busy}
                   className={styles.textButton}
                 >
-                  ← Volver a iniciar sesión
+                  Volver a iniciar sesión
                 </button>
               ) : <div className={styles.modeSwitch}>
                 <button
@@ -338,7 +323,7 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
 
               <form onSubmit={submitCredentials} className={styles.form}>
                 {mode === 'signup' && <p aria-live="polite" className={styles.stepHint}>
-                  {signupEmailStep ? 'Paso 1 de 2 · Correo electrónico' : 'Paso 2 de 2 · Elige una contraseña'}
+                  {signupEmailStep ? 'Paso 1 de 2: escribe tu correo' : 'Paso 2 de 2: elige una contraseña'}
                 </p>}
                 <label className={styles.field}>
                   Correo electrónico
@@ -382,7 +367,6 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     className={styles.input}
-                    placeholder="Tu contraseña"
                   />
                 </label>}
 
@@ -396,7 +380,6 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
                     value={passwordConfirmation}
                     onChange={(event) => setPasswordConfirmation(event.target.value)}
                     className={styles.input}
-                    placeholder="Repite tu contraseña"
                   />
                 </label>}
 
@@ -454,45 +437,16 @@ export default function AuthPlayground({ navigate = replaceLocation }: { navigat
           )}
 
         </section>
-        <p className={styles.formFooter}>Tu acceso está protegido con autenticación segura.</p>
       </div>
+      <section className={styles.showcase} aria-labelledby="showcase-title">
+        <div className={styles.showcaseCopy}>
+          <h2 id="showcase-title" className={styles.showcaseTitle}>Arma tu portafolio sección por sección</h2>
+          <p className={styles.showcaseText}>
+            Prueba con este ejemplo: abre una sección, cámbiala de lugar y mira cómo queda la página.
+          </p>
+        </div>
+        <SectionStack />
+      </section>
     </main>
-  );
-}
-
-function BrandMark() {
-  return (
-    <span className={styles.brand}>
-      <svg className={styles.brandLogo} viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M22 19.27A2.73 2.73 0 0 1 19.27 22h-4.54A2.73 2.73 0 0 1 12 19.27V12h7.27A2.73 2.73 0 0 1 22 14.73z" fill="#68C4FF" />
-        <path d="M20 2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#0C79D8" />
-        <path d="M7 15a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" fill="#0C79D8" />
-        <path d="M12 12H4.73A2.73 2.73 0 0 1 2 9.27V4.73A2.73 2.73 0 0 1 4.73 2h4.54A2.73 2.73 0 0 1 12 4.73z" fill="#2E9EFF" />
-      </svg>
-      Site Creator
-    </span>
-  );
-}
-
-function EditorPreview() {
-  return (
-    <div className={styles.preview} aria-hidden="true">
-      <div className={styles.previewBar}>
-        <span /><span /><span />
-      </div>
-      <div className={styles.previewBody}>
-        <div className={styles.previewSidebar}>
-          <i data-active="true" /><i /><i /><i />
-        </div>
-        <div className={styles.previewCanvas}>
-          <div className={styles.previewHero}>
-            <b /><b /><b />
-          </div>
-          <div className={styles.previewGrid}>
-            <span /><span /><span />
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

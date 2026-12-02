@@ -264,14 +264,14 @@ export default function ProjectsDashboard() {
                     <Badge
                       className={styles.statusBadge}
                       variant="light"
-                      color={project.status === 'archived' ? 'gray' : project.status === 'published' ? 'green' : 'indigo'}
+                      color={project.status === 'archived' ? 'gray' : project.status === 'published' ? 'green' : 'petroleo'}
                     >
                       {project.status === 'archived' ? 'Archivado' : project.status === 'published' ? 'Publicado' : 'En preparación'}
                     </Badge>
                   </div>
 
                   <div className={styles.statusLine} aria-label="Estado del contenido">
-                    <Badge variant={project.hasDraft ? 'light' : 'default'} color={project.hasDraft ? 'indigo' : 'gray'}>
+                    <Badge variant={project.hasDraft ? 'light' : 'default'} color={project.hasDraft ? 'petroleo' : 'gray'}>
                       {project.hasDraft ? 'Borrador disponible' : 'Sin borrador'}
                     </Badge>
                     <Badge variant={project.hasPublished ? 'light' : 'default'} color={project.hasPublished ? 'green' : 'gray'}>

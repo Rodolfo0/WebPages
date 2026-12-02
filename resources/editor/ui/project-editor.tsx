@@ -293,7 +293,7 @@ function StructureSectionContents({
 }) {
   return (
     <>
-      <Button ref={dragHandleRef} data-drag-preview className={styles.sectionSelect} fullWidth size="compact-sm" variant={data.selected ? 'light' : 'subtle'} color={data.selected ? 'indigo' : 'gray'} aria-pressed={data.selected} aria-label={`Seleccionar sección ${data.blockIndex + 1}: ${data.label}, página ${data.pagePath}`} title={data.label} onClick={onSelect} onKeyDown={(event) => {
+      <Button ref={dragHandleRef} data-drag-preview className={styles.sectionSelect} fullWidth size="compact-sm" variant={data.selected ? 'light' : 'subtle'} color={data.selected ? 'petroleo' : 'gray'} aria-pressed={data.selected} aria-label={`Seleccionar sección ${data.blockIndex + 1}: ${data.label}, página ${data.pagePath}`} title={data.label} onClick={onSelect} onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
         onSelect();
@@ -1693,8 +1693,8 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
             }}
             style={{
               borderStyle: 'dashed',
-              borderColor: imageDragActive ? 'var(--mantine-color-indigo-6)' : 'var(--mantine-color-gray-4)',
-              backgroundColor: imageDragActive ? 'var(--mantine-color-indigo-0)' : undefined,
+              borderColor: imageDragActive ? 'var(--mantine-color-petroleo-6)' : 'var(--mantine-color-gray-4)',
+              backgroundColor: imageDragActive ? 'var(--mantine-color-petroleo-0)' : undefined,
               textAlign: 'center',
             }}
           >

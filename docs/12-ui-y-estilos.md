@@ -4,8 +4,10 @@ Esta es la convención de estilos para el dashboard, el editor y los bloques del
 
 ## Base visual de la aplicación
 
-- Usa un fondo neutro claro, superficies blancas, texto de alto contraste y el índigo como acento principal. Reserva los colores de estado para guardado, publicación, advertencias y errores.
-- Define los tokens globales en `app/globals.css` y el tema Mantine privado en `resources/projects/ui/app-provider.tsx`. La pantalla de autenticación puede consumir los tokens globales sin montar el proveedor privado.
+- Usa un fondo neutro claro, superficies blancas, texto de alto contraste y azul petróleo (`--accent`, `#0b4a5e`) como acento principal. Reserva los colores de estado para guardado, publicación, advertencias y errores.
+- Los colores de cartulina (`--folder-tangerine`, `--folder-lime`, `--folder-lilac` y `--folder-aqua`) pertenecen a las carpetas de la portada, a las páginas de confirmación por correo y a la marca. No los uses para estados ni como relleno decorativo en el panel o el editor.
+- Archivo es la única familia de la interfaz y se carga en `app/layout.tsx` con su eje de ancho. Los titulares de la portada y del acceso usan `font-stretch` entre 112 % y 120 %; el resto de la interfaz, el ancho normal.
+- Define los tokens globales en `app/globals.css` y el tema Mantine privado en `resources/projects/ui/app-provider.tsx`; el tono 7 de `petroleo` en Mantine debe coincidir con `--accent`. La pantalla de autenticación puede consumir los tokens globales sin montar el proveedor privado.
 - Mantén una escala consistente de separación basada en 8, 12, 16, 24 y 32 px. El padding exterior debe reducirse en móvil y crecer gradualmente en pantallas amplias.
 - Usa radios moderados: aproximadamente 8–12 px para controles y 12–16 px para cards y paneles. Evita bordes anidados y sombras fuertes cuando un separador suave sea suficiente.
 - Las páginas privadas deben adaptarse al viewport. En pantallas pequeñas, prioriza el contenido principal y apila los paneles secundarios; no fuerces columnas estrechas ni controles compactos.

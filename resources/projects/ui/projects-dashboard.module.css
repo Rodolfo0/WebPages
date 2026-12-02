@@ -1,9 +1,7 @@
 .page {
   min-height: 100svh;
   padding: clamp(0.75rem, 2vw, 1.5rem);
-  background:
-    radial-gradient(ellipse at 96% -8%, rgb(225 228 255 / 58%), transparent 30rem),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
 }
 
@@ -37,10 +35,10 @@
 
 .title {
   margin-top: 0.45rem;
-  color: #171b2b;
+  color: var(--foreground);
   font-size: clamp(2rem, 4vw, 2.65rem);
   font-weight: 650;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   line-height: 1.05;
 }
 
@@ -68,14 +66,14 @@
   min-width: 0;
   border-color: var(--border);
   background: var(--surface);
-  box-shadow: 0 3px 12px rgb(31 42 78 / 3%);
+  box-shadow: 0 3px 12px rgb(10 37 48 / 3%);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .projectCard:hover {
   transform: translateY(-2px);
-  border-color: #d4d8e6;
-  box-shadow: 0 12px 28px rgb(31 42 78 / 7%);
+  border-color: #b5c7cd;
+  box-shadow: 0 12px 28px rgb(10 37 48 / 7%);
 }
 
 .cardStack {
@@ -103,18 +101,18 @@
   height: 2.8rem;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #e1e3fb;
+  border: 1px solid var(--border);
   border-radius: 0.8rem;
-  background: linear-gradient(145deg, #f5f5ff, #eceeff);
-  color: #4b43cb;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .projectName {
   min-width: 0;
-  color: #1c2030;
+  color: var(--foreground);
   font-size: 1.08rem;
   font-weight: 650;
   letter-spacing: -0.025em;
@@ -126,8 +124,8 @@
   max-width: 100%;
   margin-top: 0.28rem;
   overflow: hidden;
-  color: #737b90;
-  font-family: var(--font-geist-mono), monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -154,11 +152,11 @@
   gap: 0.75rem;
   margin-top: auto;
   padding-top: 0.9rem;
-  border-top: 1px solid #eff0f5;
+  border-top: 1px solid var(--border);
 }
 
 .updatedAt {
-  color: #777f93;
+  color: var(--muted);
   font-size: 0.75rem;
 }
 
@@ -175,34 +173,34 @@
   height: 2rem;
   place-items: center;
   border-radius: 0.55rem;
-  color: #747b90;
+  color: var(--muted);
   text-decoration: none;
   transition: background 140ms ease, color 140ms ease;
 }
 
 .viewSite:hover {
-  background: #f0f1ff;
-  color: #4b43cb;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .slugPreview {
   display: grid;
   gap: 0.35rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid #e8eaf1;
+  border: 1px solid var(--border);
   border-radius: 0.7rem;
-  background: #f8f9fc;
+  background: var(--surface-muted);
 }
 
 .slugPreviewLabel {
-  color: #777f93;
+  color: var(--muted);
   font-size: 0.74rem;
 }
 
 .slugPreviewValue {
   overflow-wrap: anywhere;
-  color: #30364a;
-  font-family: var(--font-geist-mono), monospace;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
 }
 
@@ -215,9 +213,7 @@
   display: grid;
   place-items: center;
   border-color: var(--border);
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(238 239 255 / 80%), transparent 65%),
-    var(--surface);
+  background: var(--surface);
   text-align: center;
 }
 
@@ -234,14 +230,14 @@
   height: 3.5rem;
   place-items: center;
   margin-bottom: 0.25rem;
-  border: 1px solid #e1e3fb;
+  border: 1px solid var(--border);
   border-radius: 1rem;
-  background: #f3f4ff;
-  color: #5149d6;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .emptyTitle {
-  color: #1c2030;
+  color: var(--foreground);
   font-size: 1.35rem;
   font-weight: 650;
   letter-spacing: -0.03em;
