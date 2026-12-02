@@ -14,6 +14,8 @@ export const PROJECT_STATUSES = ['draft', 'published', 'archived'] as const;
 export const FORM_SUBMISSION_STATUSES = ['unread', 'read', 'archived'] as const;
 export const PROJECT_ROLE_KINDS = ['system_owner', 'custom'] as const;
 export const PROJECT_MEMBER_STATUSES = ['active', 'inactive'] as const;
+export const SITE_ADDRESS_KINDS = ['managed_path', 'custom_domain'] as const;
+export const SITE_ADDRESS_VERIFICATION_STATUSES = ['pending', 'verified', 'failed'] as const;
 
 export const PROJECT_PERMISSION_DEFINITIONS = [
   { code: 'project:read', description: 'Consultar el proyecto', memberGrantable: true },
@@ -208,6 +210,82 @@ export const siteVersions = sqliteTable(
     ),
     check('site_versions_document_version_positive', sql`${table.documentVersion} > 0`),
     index('site_versions_project_created_at_idx').on(table.projectId, table.createdAt),
+  ],
+);
+
+/**
+ * Where a project's published site is served: a hostname and a path prefix.
+ *
+ * `managed_path` is the address the platform gives every project, `/s/<slug>` on the host of the
+ * application; its `hostname` is null. One row per project is kept equal to `projects.slug` by
+ * triggers in the migration, so neither the application nor an older Worker has to write it.
+ * `custom_domain` rows name a hostname and a prefix (`/` for the whole host); they only take part in
+ * resolution once `verification_status` is `verified`. The pair (hostname, path_prefix) is unique,
+ * which keeps two projects from claiming the same address.
+ */
+export const siteAddresses = sqliteTable(
+  'site_addresses',
+  {
+    id: idColumn('id'),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: SITE_ADDRESS_KINDS }).notNull(),
+    hostname: text('hostname'),
+    pathPrefix: text('path_prefix').notNull(),
+    verificationStatus: text('verification_status', { enum: SITE_ADDRESS_VERIFICATION_STATUSES })
+      .notNull()
+      .default('pending'),
+    isPrimary: integer('is_primary', { mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAtColumn(),
+    updatedAt: createdAtColumn('updated_at'),
+  },
+  (table) => [
+    check('site_addresses_kind_valid', sql`${table.kind} in ('managed_path', 'custom_domain')`),
+    check(
+      'site_addresses_verification_status_valid',
+      sql`${table.verificationStatus} in ('pending', 'verified', 'failed')`,
+    ),
+    check('site_addresses_is_primary_valid', sql`${table.isPrimary} in (0, 1)`),
+    // Managed rows mirror `projects.slug`, whose format the application enforces: this only pins
+    // their shape. Custom rows are written by the application and must already be normalized.
+    check('site_addresses_shape_valid', sql`(
+      ${table.kind} = 'managed_path'
+        AND ${table.hostname} IS NULL
+        AND ${table.pathPrefix} LIKE '/s/_%'
+        AND substr(${table.pathPrefix}, 4) NOT LIKE '%/%'
+        AND ${table.verificationStatus} = 'verified'
+    ) OR (
+      ${table.kind} = 'custom_domain'
+        AND ${table.hostname} IS NOT NULL
+        AND length(${table.hostname}) BETWEEN 1 AND 253
+        AND ${table.hostname} NOT GLOB '*[^a-z0-9.-]*'
+        AND ${table.hostname} LIKE '%_.__%'
+        AND ${table.hostname} NOT LIKE '.%'
+        AND ${table.hostname} NOT LIKE '%.'
+        AND ${table.hostname} NOT LIKE '%..%'
+        AND (
+          ${table.pathPrefix} = '/'
+          OR (
+            substr(${table.pathPrefix}, 1, 1) = '/'
+            AND ${table.pathPrefix} NOT LIKE '%/'
+            AND ${table.pathPrefix} NOT LIKE '%//%'
+            AND ${table.pathPrefix} NOT GLOB '*[^a-z0-9/-]*'
+          )
+        )
+    )`),
+    uniqueIndex('site_addresses_hostname_path_uidx').on(table.hostname, table.pathPrefix),
+    // SQLite treats nulls as distinct in unique indexes, so managed paths need their own.
+    uniqueIndex('site_addresses_managed_path_uidx')
+      .on(table.pathPrefix)
+      .where(sql`${table.hostname} IS NULL`),
+    uniqueIndex('site_addresses_one_managed_uidx')
+      .on(table.projectId)
+      .where(sql`${table.kind} = 'managed_path'`),
+    uniqueIndex('site_addresses_one_primary_uidx')
+      .on(table.projectId)
+      .where(sql`${table.isPrimary} = 1`),
+    index('site_addresses_project_idx').on(table.projectId),
   ],
 );
 

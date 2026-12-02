@@ -113,6 +113,36 @@ Los owners tienen todos los permisos. `sharing:manage`, `owners:manage` y `proje
 
 Cada fila representa un snapshot publicado. `referenced_asset_ids_json` guarda un arreglo JSON de IDs obtenido por el servidor al validar el documento: cada tipo de bloque declara qué props contienen referencias reales a assets. No se buscan IDs en textos arbitrarios. Un trigger de D1 rechaza cualquier `UPDATE`, así que el documento y sus referencias permanecen inmutables; volver a publicar crea otra fila. `published_version_id` solo puede apuntar a una versión del mismo proyecto. Al eliminar un proyecto, sus versiones se eliminan en cascada.
 
+### site_addresses
+
+- id
+- project_id
+- kind: `managed_path` o `custom_domain`
+- hostname: null en las direcciones administradas, que usan el host de la aplicación
+- path_prefix
+- verification_status: `pending`, `verified` o `failed`
+- is_primary
+- created_at
+- updated_at
+
+Cada fila es una dirección donde se sirve el sitio publicado de un proyecto. La
+combinación de hostname y prefijo es única; como SQLite considera distintos los
+nulls de un índice único, las direcciones administradas tienen su propio índice
+sobre el prefijo. Cada proyecto tiene como máximo una dirección principal.
+
+Cada proyecto tiene exactamente una fila `managed_path`, `/s/<slug>`, siempre
+`verified` y, mientras no exista otra, principal. La crean y actualizan triggers
+de D1 al insertar un proyecto o cambiar `projects.slug`, y se elimina en cascada
+con el proyecto. Otros triggers impiden borrarla, moverla a otro proyecto,
+cambiar su tipo o darle un prefijo distinto del slug. La aplicación no la
+escribe, así que un Worker anterior a la tabla tampoco puede desincronizarla.
+La migración `0005` creó la de cada proyecto existente.
+
+Las filas `custom_domain` deben guardarse normalizadas: hostname en minúsculas
+sin punto final y prefijo `/` o segmentos `[a-z0-9-]` sin barra final. Un `CHECK`
+lo exige. Solo participan en la resolución cuando están `verified`. Las reglas de
+resolución están en [Publicación y dominios](07-publicacion-y-dominios.md#direcciones-del-sitio).
+
 ### assets
 
 - id
@@ -173,6 +203,7 @@ Crear índices para las consultas reales del MVP:
 
 - Membresías por usuario, proyecto y estado; roles por proyecto.
 - Proyecto por slug.
+- Direcciones por hostname y prefijo, por prefijo administrado y por proyecto.
 - Versiones por project_id y fecha.
 - Assets por project_id.
 - Mensajes por project_id, estado y fecha.
@@ -185,7 +216,7 @@ Los timestamps se guardan como milisegundos Unix en columnas enteras. Los estado
 
 La infraestructura de ambas bases se agrupa en `database/`; la estructura y los comandos están en [database/README.md](../database/README.md).
 
-El esquema Drizzle vive en `database/d1/schema.ts`. `pnpm db:generate` crea el SQL versionado y su snapshot en `database/d1/migrations/`; revisa la migración antes de aplicarla. Los triggers de inmutabilidad y pertenencia de la versión publicada se expresan como SQL en la migración porque Drizzle no los representa en el schema TypeScript. Conserva esos triggers al crear cambios posteriores.
+El esquema Drizzle vive en `database/d1/schema.ts`. `pnpm db:generate` crea el SQL versionado y su snapshot en `database/d1/migrations/`; revisa la migración antes de aplicarla. Los triggers de inmutabilidad y pertenencia de la versión publicada, y los que sincronizan la dirección administrada (`0005`), se expresan como SQL en la migración porque Drizzle no los representa en el schema TypeScript. Conserva esos triggers al crear cambios posteriores.
 
 El baseline local inicial usa `projects.created_by` y el modelo de membresías. La D1 remota puede conservar la versión anterior de `0000` con `projects.owner_id`; como no hay datos, recrea la base remota vacía y actualiza `D1_DATABASE_ID` si esa migración ya se aplicó. Si aún no se aplicó, el primer despliegue puede usar el baseline actual sin recrear la base. Así se evita una migración `DROP`. Consulta [Base de datos](../database/README.md) para el procedimiento.
 
@@ -197,17 +228,3 @@ con `supabase --workdir database db push --linked`. Tienen su propio historial e
 El workflow de producción aplica ambas series antes de desplegar el Worker.
 La configuración de GitHub y el uso local del CLI están en
 [Autenticación y seguridad](04-autenticacion-y-seguridad.md).
-
-## Futuro de dominios
-
-Aunque los dominios quedan fuera del MVP, el modelo puede reservar una tabla futura domain_mappings con:
-
-- id
-- project_id
-- hostname
-- path_prefix
-- kind
-- verification_status
-- is_primary
-
-La combinación de hostname y prefijo debe ser única. Esto permite representar un dominio propio por proyecto, un subdominio o varios proyectos bajo distintas subrutas de un mismo dominio.

@@ -47,7 +47,10 @@ pnpm test:e2e
 - La integración de slugs (`resources/projects/tests/integration/`) comprueba en
   una D1 temporal la unicidad con creaciones y cambios simultáneos, y que el slug
   del borrador siempre coincide con el del proyecto. La de publicación
-  (`resources/publication/tests/integration/`) comprueba la resolución de slugs.
+  (`resources/publication/tests/integration/`) comprueba la resolución de slugs y
+  de direcciones: la fila administrada que mantienen los triggers, el prefijo
+  más largo de un dominio verificado, que no se recurra a un prefijo más corto y
+  las restricciones de unicidad y formato de `site_addresses`.
   En el Worker local solo prueba los casos que no consultan D1, porque la base de
   desarrollo puede no tener tablas; los demás se verifican a mano en un build de
   producción servido en local.

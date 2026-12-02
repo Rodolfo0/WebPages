@@ -128,6 +128,8 @@ El formulario de contacto es la otra excepción pública. `POST /api/sites/{slug
 
 La página pública `/s/:slug` no requiere sesión. Lee solo el snapshot publicado de un proyecto no archivado y responde con la misma página `404` si el slug no existe, no está publicado, está archivado o no es válido, para que no se pueda averiguar qué proyectos existen. Un fallo de D1 responde `500` sin detalle. El formulario de contacto resuelve el sitio con la misma función.
 
+Las direcciones de dominio propio (`site_addresses`) no tienen efecto hasta estar `verified`, y un hostname con dominios verificados solo sirve sus propias direcciones: no expone `/s/:slug` de ningún proyecto. La unicidad de hostname y prefijo impide que dos proyectos reclamen la misma dirección. La gestión y verificación de dominios aún no existe; al implementarla se debe impedir registrar el host de la propia aplicación.
+
 La bandeja (`/api/projects/{projectId}/messages`) es privada. Listar y abrir exigen `messages:read`; marcar como leído, archivar, restaurar y eliminar exigen `messages:manage`. Cada consulta filtra por proyecto e incluye el permiso. Un proyecto o mensaje inexistente, un mensaje de otro proyecto y la falta de permiso responden con el mismo `404`. Las mutaciones exigen `Origin` igual al de la aplicación y sus respuestas no incluyen contenido del mensaje. Las rutas `GET` no cambian datos, y ningún error registra ni devuelve el contenido de un mensaje.
 
 ## Reglas de seguridad

@@ -1,4 +1,5 @@
 import { isSlug } from '../../../shared/slug';
+import { managedPathPrefix } from './site-address';
 
 /** The active published snapshot of a project. It never carries the draft. */
 export type PublishedSite = {
@@ -22,7 +23,8 @@ export function canonicalSitePath(slug: string, searchParams: SiteSearchParams =
   for (const [name, values] of Object.entries(searchParams)) {
     for (const value of [values ?? []].flat()) query.append(name, value);
   }
-  return query.size > 0 ? `/s/${lowered}?${query}` : `/s/${lowered}`;
+  const path = managedPathPrefix(lowered);
+  return query.size > 0 ? `${path}?${query}` : path;
 }
 
 /** Title stored in the snapshot. Snapshots are immutable, so it is read structurally. */

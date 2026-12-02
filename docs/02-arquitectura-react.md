@@ -42,8 +42,8 @@ resources/
     server/                   # ruta pública, límite de envíos, guardado y bandeja privada
     ui/                       # formulario del bloque de contacto y pantalla de la bandeja
   publication/
-    domain/                   # dirección pública y lectura del snapshot
-    server/                   # resolución de un slug a su versión publicada
+    domain/                   # direcciones públicas y lectura del snapshot
+    server/                   # resolución de un slug o de host + ruta a su versión publicada
     ui/                       # página pública mínima y página 404
   <resource>/
     ...                       # se crea al implementar esa capacidad
