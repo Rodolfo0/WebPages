@@ -92,6 +92,42 @@ describe('ProjectEditor properties panel', () => {
     expect(screen.getAllByText('preview-image.png')[0]).toBeInTheDocument();
   });
 
+  it('publishes the saved draft and offers a link to the public snapshot', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/publish') && init?.method === 'POST') {
+        return jsonResponse({ project: { status: 'published', siteVersionId: 'version-1' } }, 201);
+      }
+      if (String(input).endsWith('/assets')) {
+        return jsonResponse({ assets: [] });
+      }
+      return jsonResponse({
+        project: {
+          id: 'project-1',
+          name: 'Alex Rivera',
+          slug: 'alex-rivera',
+          status: 'draft',
+          updatedAt: '2026-10-27T00:00:00.000Z',
+          draftRevision: 4,
+          canEdit: true,
+          canPublish: true,
+        },
+        draftDocument,
+      });
+    });
+    renderEditor();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar sitio' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/projects/project-1/publish', expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ draftRevision: 4 }),
+      }));
+    });
+    expect(await screen.findByRole('link', { name: 'Ver sitio publicado' })).toHaveAttribute('href', '/s/alex-rivera');
+    expect(screen.getByRole('button', { name: 'Publicar de nuevo' })).toBeInTheDocument();
+  });
+
   it('edits text and keeps the temporary value visible after save failure', async () => {
     renderEditor();
 

@@ -22,6 +22,10 @@ const updateProjectSchema = z.strictObject({
   draftRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
+const publishProjectSchema = z.strictObject({
+  draftRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+});
+
 /**
  * Words a project cannot choose: paths of the application and likely subdomains. The list only
  * applies when choosing a slug, so extending it never makes an existing site unreachable.
@@ -128,5 +132,13 @@ export function parseUpdateProjectInput(input: unknown) {
   }
 
   return { name, slug, draftDocument, draftRevision };
+}
+
+export function parsePublishProjectInput(input: unknown) {
+  const result = publishProjectSchema.safeParse(input);
+  if (!result.success) {
+    throw new ProjectInputError(result.error.issues[0]?.message ?? 'Envía la revisión del borrador que quieres publicar.');
+  }
+  return result.data;
 }
 

@@ -20,7 +20,7 @@ import type { HotkeyItem } from '@mantine/hooks';
 import { DragDropProvider, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable } from '@dnd-kit/react';
 import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowUp, Copy, ImageMinus, Monitor, Pencil, Redo2, Smartphone, Trash2, Undo2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Globe, ImageMinus, Monitor, Pencil, Redo2, Smartphone, Trash2, Undo2, Upload } from 'lucide-react';
 import { create, type Delta } from 'jsondiffpatch';
 import { findMissingContentImageAltPaths, portfolioBlockRegistry, requireBlock } from '../../blocks';
 import type { BlockProps, JsonValue, SiteDocument } from '../../site-document';
@@ -42,6 +42,7 @@ type ProjectSummary = {
   updatedAt: string;
   draftRevision: number;
   canEdit: boolean;
+  canPublish: boolean;
 };
 
 type ProjectEditorResponse = {
@@ -336,6 +337,9 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
   const [propertyErrors, setPropertyErrors] = useState<Record<string, string>>({});
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [saveError, setSaveError] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState('');
+  const [publishSuccess, setPublishSuccess] = useState(false);
   const [reloadingDraft, setReloadingDraft] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageDragActive, setImageDragActive] = useState(false);
@@ -375,6 +379,10 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       past: [...current.past, entry].slice(-20),
       future: [],
     }));
+    if (saveStatus !== 'conflict') {
+      setSaveStatus('saving');
+      setSaveError('');
+    }
     setEditorData({ ...editorData, draftDocument: nextDocument });
   }
 
@@ -398,9 +406,13 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       past: current.past.slice(0, -1),
       future: [entry, ...current.future].slice(0, 20),
     }));
+    if (saveStatus !== 'conflict') {
+      setSaveStatus('saving');
+      setSaveError('');
+    }
     setEditorData({ ...editorData, draftDocument: previous });
     syncSelectedProperties(previous);
-  }, [editorData, history, syncSelectedProperties]);
+  }, [editorData, history, saveStatus, syncSelectedProperties]);
 
   const redoDocumentChange = useCallback(() => {
     if (!editorData?.project.canEdit || history.future.length === 0) return;
@@ -410,9 +422,13 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       past: [...current.past, entry].slice(-20),
       future: current.future.slice(1),
     }));
+    if (saveStatus !== 'conflict') {
+      setSaveStatus('saving');
+      setSaveError('');
+    }
     setEditorData({ ...editorData, draftDocument: next });
     syncSelectedProperties(next);
-  }, [editorData, history, syncSelectedProperties]);
+  }, [editorData, history, saveStatus, syncSelectedProperties]);
 
   function selectBlock(nextSelection: BlockSelection) {
     const panelScrollTop = sectionsPanelRef.current?.scrollTop ?? 0;
@@ -756,6 +772,40 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       saveInFlight.current = false;
     }
   }, [projectId]);
+
+  async function publishCurrentDraft() {
+    if (!editorData?.project.canPublish || publishing) return;
+    const localDraft = JSON.stringify(editorData.draftDocument);
+    if (saveStatus !== 'saved' || localDraft !== lastSavedDraft.current || draftConflict.current) {
+      setPublishError('Espera a que el borrador esté guardado antes de publicar.');
+      return;
+    }
+
+    setPublishing(true);
+    setPublishError('');
+    setPublishSuccess(false);
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/publish`, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draftRevision: serverDraftRevision.current }),
+      });
+      const result = await response.json().catch(() => ({})) as {
+        project?: { status?: ProjectSummary['status']; siteVersionId?: string };
+        message?: string;
+      };
+      if (!response.ok) throw new Error(result.message ?? 'No se pudo publicar el sitio.');
+      setEditorData((current) => current && result.project?.status
+        ? { ...current, project: { ...current.project, status: result.project.status } }
+        : current);
+      setPublishSuccess(true);
+    } catch (error) {
+      setPublishError(error instanceof Error ? error.message : 'No se pudo publicar el sitio.');
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   function renderPropertyEditor(key: string, value: JsonValue, path: (string | number)[]) {
     const exactPath = path.join('.');
@@ -1179,6 +1229,12 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
 
   useHotkeys(hotkeys, [], true);
 
+  const canPublishCurrentDraft = Boolean(
+    editorData?.project.canPublish
+      && saveStatus === 'saved'
+      && !publishing,
+  );
+
   useEffect(() => {
     latestDraft.current = editorData?.draftDocument ?? null;
     if (!editorData?.project.canEdit || !currentDraftJson || draftConflict.current) return;
@@ -1337,12 +1393,33 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
               <Button size="xs" variant="default" aria-label={sectionsPanelVisible ? 'Ocultar panel lateral' : 'Mostrar panel lateral'} aria-pressed={!sectionsPanelVisible} onClick={() => setSectionsPanelVisible((visible) => !visible)}>
                 {sectionsPanelVisible ? 'Ocultar panel' : 'Mostrar panel'}
               </Button>
+              {editorData.project.canPublish && (
+                <Button
+                  size="xs"
+                  leftSection={<Globe size={14} aria-hidden="true" />}
+                  loading={publishing}
+                  disabled={!canPublishCurrentDraft}
+                  title={canPublishCurrentDraft ? undefined : 'Guarda el borrador antes de publicar.'}
+                  onClick={() => { void publishCurrentDraft(); }}
+                >
+                  {editorData.project.status === 'published' ? 'Publicar de nuevo' : 'Publicar sitio'}
+                </Button>
+              )}
             </div>
           )}
           <Button component="a" href="/app/projects" size="xs" variant="default">
             Volver a proyectos
           </Button>
         </header>
+
+        {publishSuccess && editorData && (
+          <Alert color="green" title="Sitio publicado">
+            El borrador se publicó como una versión independiente. Los cambios posteriores seguirán en el borrador.
+            {' '}
+            <a href={`/s/${encodeURIComponent(editorData.project.slug)}`} target="_blank" rel="noreferrer">Ver sitio publicado</a>
+          </Alert>
+        )}
+        {publishError && <Alert color="red" title="No se publicó el sitio">{publishError}</Alert>}
 
         {saveStatus === 'error' && saveError && (
           <Alert color="red" title="El borrador temporal se conservó" role="alert">

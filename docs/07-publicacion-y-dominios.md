@@ -58,6 +58,8 @@ El flujo es:
 4. La ruta pública resuelve el slug.
 5. React renderiza únicamente el snapshot publicado.
 
+El editor usa `POST /api/projects/:projectId/publish` y exige que el borrador esté guardado antes de habilitar el botón. El servidor requiere `publication:publish`, valida el documento completo, registra las referencias de assets del propio proyecto y comprueba la revisión del borrador. La inserción del snapshot y el cambio del puntero se ejecutan juntos en D1. Las filas de `site_versions` son inmutables: cada publicación agrega una nueva fila, y las ediciones posteriores solo cambian el borrador.
+
 Los cambios posteriores se quedan en el borrador hasta que el usuario vuelva a publicar.
 
 ## Normalización de slugs

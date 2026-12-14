@@ -22,6 +22,8 @@ export {
   handleDeleteProject,
   handleGetProject,
   handleListProjects,
+  handlePublishProject,
   handleUpdateProject,
 } from './handlers';
+export { publishProject } from './publish-project';
 export { isAssetInActivePublishedVersion } from './published-assets';
