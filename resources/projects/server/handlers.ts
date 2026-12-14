@@ -4,6 +4,7 @@ import { withAuthUser } from '../../auth/server';
 import { ProjectAccessError } from '../domain/access';
 import {
   parseCreateProjectInput,
+  parsePublishProjectInput,
   parseUpdateProjectInput,
   ProjectInputError,
 } from '../domain/project';
@@ -16,6 +17,7 @@ import {
   ProjectManagementError,
   updateProject,
 } from './manage-projects';
+import { publishProject } from './publish-project';
 
 type ProjectBindings = AuthBindings & { DB?: D1Database };
 
@@ -142,6 +144,26 @@ export async function handleUpdateProject(
       const details = parseUpdateProjectInput(await readJsonBody(request));
       const project = await updateProject(requireDatabase(bindings), user, projectId, details);
       return projectJson({ project });
+    } catch (error) {
+      return projectErrorResponse(error);
+    }
+  });
+}
+
+export async function handlePublishProject(
+  request: Request,
+  bindings: ProjectBindings,
+  projectId: string,
+) {
+  if (!sameOriginMutation(request)) {
+    return projectJson({ error: 'origin_rejected', message: 'La solicitud no tiene un origen válido.' }, 403);
+  }
+
+  return withAuthUser(request, bindings, async (user: AuthUser) => {
+    try {
+      const { draftRevision } = parsePublishProjectInput(await readJsonBody(request));
+      const project = await publishProject(requireDatabase(bindings), user, projectId, draftRevision);
+      return projectJson({ project }, 201);
     } catch (error) {
       return projectErrorResponse(error);
     }

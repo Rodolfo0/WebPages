@@ -29,7 +29,8 @@ pnpm test:e2e
   (`resources/messages/tests/integration/`) crea una D1 local temporal con
   `getPlatformProxy` de Wrangler, le aplica las migraciones del repositorio y
   la borra al terminar, sin tocar la D1 local de desarrollo. Inserta snapshots
-  publicados directamente, porque la publicación (Issue 21) aún no existe, y
+  publicados directamente para aislar las pruebas de resolución pública; la publicación
+  se comprueba en resources/projects/tests/integration/publish-project.integration.test.ts, y
   comprueba el guardado, el `404` uniforme, el honeypot, los límites por IP y
   por proyecto, la concurrencia y la limpieza de contadores. También llama la
   ruta real en el Worker local. El servidor de desarrollo de Vinext bloquea

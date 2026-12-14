@@ -23,7 +23,7 @@ export async function createTemporaryD1() {
       }],
     }));
     const persistTo = join(stateDirectory, 'state');
-    execFileSync(resolve('node_modules/.bin/wrangler'), [
+    execFileSync(process.execPath, [resolve('node_modules/wrangler/bin/wrangler.js'),
       'd1', 'migrations', 'apply', 'site-creator-d1', '--local', '--config', configPath, '--persist-to', persistTo,
     ], { stdio: 'pipe', env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' } });
 

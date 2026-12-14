@@ -153,6 +153,11 @@ export async function getProjectDraft(
           projectId,
           'project:update',
         )} THEN 1 ELSE 0 END`,
+        canPublish: sql<number>`CASE WHEN ${projectPermissionPredicate(
+          authUser.id,
+          projectId,
+          'publication:publish',
+        )} THEN 1 ELSE 0 END`,
       })
       .from(projects)
       .where(and(
@@ -181,6 +186,7 @@ export async function getProjectDraft(
         updatedAt: row.updatedAt,
         draftRevision: row.draftRevision,
         canEdit: row.canEdit === 1,
+        canPublish: row.canPublish === 1,
       },
       draftDocument: projectDocumentSchema.parse(draftDocument),
     };

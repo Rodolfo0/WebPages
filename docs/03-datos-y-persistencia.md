@@ -113,6 +113,8 @@ Los owners tienen todos los permisos. `sharing:manage`, `owners:manage` y `proje
 
 Cada fila representa un snapshot publicado. `referenced_asset_ids_json` guarda un arreglo JSON de IDs obtenido por el servidor al validar el documento: cada tipo de bloque declara qué props contienen referencias reales a assets. No se buscan IDs en textos arbitrarios. Un trigger de D1 rechaza cualquier `UPDATE`, así que el documento y sus referencias permanecen inmutables; volver a publicar crea otra fila. `published_version_id` solo puede apuntar a una versión del mismo proyecto. Al eliminar un proyecto, sus versiones se eliminan en cascada.
 
+`POST /api/projects/:projectId/publish` valida el `draft_document_json` completo, normaliza `site.slug` con el slug del proyecto y comprueba que cada asset referenciado pertenezca al proyecto. En un batch atómico crea una fila inmutable de `site_versions` y cambia `projects.published_version_id` y `status`; nunca modifica `draft_document_json`. La revisión base evita publicar una copia que quedó desactualizada mientras se editaba.
+
 ### site_addresses
 
 - id

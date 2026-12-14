@@ -61,7 +61,7 @@ Cada carpeta de `resources/<resource>/` puede organizarse por responsabilidad �
 
 Las pruebas viven junto al recurso que posee el comportamiento. Un recorrido E2E entre varios recursos se coloca en el recurso dueño del flujo principal. `shared/` contiene solo código agnóstico usado por más de un recurso; un recurso no debe importar detalles privados de otro.
 
-`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets`, `messages` y `publication` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación es un recurso separado: hoy resuelve la dirección pública, y los Issues 21 y 22 le añadirán los snapshots y el renderizado. `publication/server` no importa bloques ni CSS, para que `messages` y las pruebas de integración puedan usarlo.
+`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets`, `messages` y `publication` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación separa dos operaciones: `projects/server` autoriza y crea snapshots inmutables; `publication/server` resuelve la dirección pública usando únicamente el snapshot activo. El Issue 22 añadirá el renderizado de los bloques. `publication/server` no importa bloques ni CSS, para que `messages` y las pruebas de integración puedan usarlo.
 
 `messages` posee el formulario público y la bandeja privada. `ui/index.ts` exporta solo el formulario: la bandeja usa Mantine y la página privada la importa directamente, para que el sitio publicado no dependa de ese código.
 
@@ -107,5 +107,7 @@ Publicar debe ser una operación explícita:
 2. Crear un snapshot inmutable.
 3. Marcar el snapshot como publicado.
 4. Invalidar la caché de la URL pública.
+
+La acción `POST /api/projects/:projectId/publish` exige el permiso `publication:publish`, valida el borrador completo con el registro vigente de bloques y crea el snapshot junto con el cambio de `published_version_id` en un batch atómico de D1. La operación compara `draft_revision`; no reescribe el borrador. El editor solo habilita la acción cuando el autoguardado terminó.
 
 El borrador puede continuar cambiando después de publicar. La página pública no debe reflejar esos cambios hasta la siguiente publicación.
