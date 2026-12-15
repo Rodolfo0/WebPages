@@ -108,10 +108,16 @@ sitio»):
   falla D1.
 - Un snapshot ilegible responde `404` y registra `published_snapshot_unreadable`
   con los IDs del proyecto y de la versión, sin contenido.
+- Un snapshot que ya no cumple el registro de bloques vigente responde `404` y
+  registra `published_snapshot_invalid`, también solo con IDs. Lo mismo pasa si
+  no tiene página `/`.
 - Las respuestas no se almacenan en caché hasta que el Issue 23 defina la
   política.
-- Hasta el Issue 22 la página muestra solo el título del snapshot y no se
-  indexa.
+- La página renderiza los bloques de la página `/` del snapshot con los mismos
+  componentes del editor y el tema del documento. Los bloques ocultos no se
+  incluyen en el HTML. El formulario de contacto recibe
+  `/api/sites/{slug}/messages` como destino.
+- La página no se indexa hasta que el Issue 23 defina el SEO básico.
 
 ## Direcciones del sitio
 

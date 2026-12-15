@@ -28,3 +28,9 @@
   color: var(--accent);
   font-weight: 600;
 }
+
+/* Published site: blocks paint their own sections; the page only fills the gaps with the theme. */
+.site {
+  display: flow-root;
+  min-height: 100svh;
+}
