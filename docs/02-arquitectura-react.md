@@ -44,7 +44,7 @@ resources/
   publication/
     domain/                   # direcciones públicas y lectura del snapshot
     server/                   # resolución de un slug o de host + ruta a su versión publicada
-    ui/                       # página pública mínima y página 404
+    ui/                       # página pública con los bloques del snapshot y página 404
   <resource>/
     ...                       # se crea al implementar esa capacidad
 shared/                       # código realmente compartido entre recursos
@@ -61,7 +61,7 @@ Cada carpeta de `resources/<resource>/` puede organizarse por responsabilidad �
 
 Las pruebas viven junto al recurso que posee el comportamiento. Un recorrido E2E entre varios recursos se coloca en el recurso dueño del flujo principal. `shared/` contiene solo código agnóstico usado por más de un recurso; un recurso no debe importar detalles privados de otro.
 
-`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets`, `messages` y `publication` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación separa dos operaciones: `projects/server` autoriza y crea snapshots inmutables; `publication/server` resuelve la dirección pública usando únicamente el snapshot activo. El Issue 22 añadirá el renderizado de los bloques. `publication/server` no importa bloques ni CSS, para que `messages` y las pruebas de integración puedan usarlo.
+`auth`, `projects`, `site-document`, `blocks`, `editor`, `assets`, `messages` y `publication` son los recursos implementados hasta ahora. El recurso `editor` posee la interfaz del canvas, la lista lateral, el catálogo y la selección local; obtiene el borrador validado desde `projects/server`. El editor guarda el borrador mediante `PATCH /api/projects/:projectId` con control de revisión (ver «Guardado»). La publicación separa dos operaciones: `projects/server` autoriza y crea snapshots inmutables; `publication/server` resuelve la dirección pública usando únicamente el snapshot activo. `publication/ui/published-site-view.tsx` valida el snapshot con el mismo registro de bloques que el editor y compone los mismos renderizadores, sin los controles del editor. `publication/server` no importa bloques ni CSS, para que `messages` y las pruebas de integración puedan usarlo.
 
 `messages` posee el formulario público y la bandeja privada. `ui/index.ts` exporta solo el formulario: la bandeja usa Mantine y la página privada la importa directamente, para que el sitio publicado no dependa de ese código.
 
