@@ -67,6 +67,7 @@ export async function listProjects(database: D1Database, authUser: AuthUser) {
         status: projects.status,
         hasDraft: sql<number>`CASE WHEN length(trim(${projects.draftDocumentJson})) > 0 THEN 1 ELSE 0 END`,
         hasPublished: sql<number>`CASE WHEN ${projects.publishedVersionId} IS NOT NULL THEN 1 ELSE 0 END`,
+        draftRevision: projects.draftRevision,
         canEdit: sql<number>`CASE
           WHEN ${projectRoles.kind} = 'system_owner'
             OR EXISTS (
@@ -83,6 +84,15 @@ export async function listProjects(database: D1Database, authUser: AuthUser) {
               WHERE delete_permission.project_id = ${projects.id}
                 AND delete_permission.role_id = ${projectRoles.id}
                 AND delete_permission.permission_code = 'project:delete'
+            )
+          THEN 1 ELSE 0 END`,
+        canPublish: sql<number>`CASE
+          WHEN ${projectRoles.kind} = 'system_owner'
+            OR EXISTS (
+              SELECT 1 FROM project_role_permissions AS publish_permission
+              WHERE publish_permission.project_id = ${projects.id}
+                AND publish_permission.role_id = ${projectRoles.id}
+                AND publish_permission.permission_code = 'publication:publish'
             )
           THEN 1 ELSE 0 END`,
         canReadMessages: sql<number>`CASE
@@ -118,6 +128,7 @@ export async function listProjects(database: D1Database, authUser: AuthUser) {
       hasPublished: project.hasPublished === 1,
       canEdit: project.canEdit === 1,
       canDelete: project.canDelete === 1,
+      canPublish: project.canPublish === 1,
       canReadMessages: project.canReadMessages === 1,
     }));
   } catch {

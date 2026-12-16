@@ -16,7 +16,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { ArrowUpRight, FolderPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CloudOff, FolderPlus, Globe, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -30,8 +30,10 @@ type ProjectSummary = {
   status: 'draft' | 'published' | 'archived';
   hasDraft: boolean;
   hasPublished: boolean;
+  draftRevision: number;
   canEdit: boolean;
   canDelete: boolean;
+  canPublish: boolean;
   updatedAt: string;
 };
 
@@ -43,6 +45,8 @@ type ApiResult = {
 };
 
 type FormMode = 'create' | 'edit';
+
+type PublicationAction = { project: ProjectSummary; action: 'publish' | 'unpublish' };
 
 function formatUpdatedAt(value: string) {
   const date = new Date(value);
@@ -67,6 +71,10 @@ export default function ProjectsDashboard() {
   const [projectToDelete, setProjectToDelete] = useState<ProjectSummary | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [publicationAction, setPublicationAction] = useState<PublicationAction | null>(null);
+  const [publicationError, setPublicationError] = useState('');
+  const [publicationBusy, setPublicationBusy] = useState(false);
+  const [publicationNotice, setPublicationNotice] = useState('');
 
   const loadProjects = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -201,6 +209,46 @@ export default function ProjectsDashboard() {
     }
   }
 
+  function openPublicationAction(project: ProjectSummary, action: PublicationAction['action']) {
+    setPublicationAction({ project, action });
+    setPublicationError('');
+  }
+
+  async function confirmPublicationAction() {
+    if (!publicationAction || publicationBusy) return;
+    const { project, action } = publicationAction;
+    setPublicationBusy(true);
+    setPublicationError('');
+
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}/publish`, action === 'publish'
+        ? {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            // The saved draft is what gets published; a newer revision answers with a conflict.
+            body: JSON.stringify({ draftRevision: project.draftRevision }),
+          }
+        : { method: 'DELETE' });
+      const result = await response.json() as ApiResult;
+      if (!response.ok) {
+        setPublicationError(response.status === 409
+          ? 'El borrador cambió desde que cargaste esta página. Recarga los proyectos e inténtalo de nuevo.'
+          : result.message ?? (action === 'publish' ? 'No se pudo publicar el sitio.' : 'No se pudo despublicar el sitio.'));
+        return;
+      }
+
+      setPublicationAction(null);
+      setPublicationNotice(action === 'publish'
+        ? `Se publicó el sitio de ${project.name}.`
+        : `El sitio de ${project.name} ya no está publicado.`);
+      await loadProjects(false);
+    } catch {
+      setPublicationError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+    } finally {
+      setPublicationBusy(false);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -226,6 +274,12 @@ export default function ProjectsDashboard() {
         {loadError && (
           <Alert color="red" title="No se pudo completar la solicitud" role="alert">
             {loadError}
+          </Alert>
+        )}
+
+        {publicationNotice && (
+          <Alert color="green" role="status" withCloseButton closeButtonLabel="Cerrar aviso" onClose={() => setPublicationNotice('')}>
+            {publicationNotice}
           </Alert>
         )}
 
@@ -293,7 +347,7 @@ export default function ProjectsDashboard() {
                           <ArrowUpRight size={17} aria-hidden="true" />
                         </Anchor>
                       )}
-                      {(project.canEdit || project.canDelete) && (
+                      {(project.canEdit || project.canDelete || project.canPublish) && (
                         <Menu position="bottom-end" withinPortal>
                           <Menu.Target>
                             <ActionIcon variant="subtle" color="gray" aria-label={`Acciones para ${project.name}`}>
@@ -304,6 +358,16 @@ export default function ProjectsDashboard() {
                             {project.canEdit && (
                               <Menu.Item leftSection={<Pencil size={15} />} onClick={() => openEditForm(project)}>
                                 Editar nombre y dirección
+                              </Menu.Item>
+                            )}
+                            {project.canPublish && project.hasDraft && project.status !== 'archived' && (
+                              <Menu.Item leftSection={<Globe size={15} />} onClick={() => openPublicationAction(project, 'publish')}>
+                                {project.hasPublished ? 'Publicar de nuevo' : 'Publicar sitio'}
+                              </Menu.Item>
+                            )}
+                            {project.canPublish && project.hasPublished && (
+                              <Menu.Item leftSection={<CloudOff size={15} />} onClick={() => openPublicationAction(project, 'unpublish')}>
+                                Despublicar sitio
                               </Menu.Item>
                             )}
                             {project.canDelete && (
@@ -378,6 +442,40 @@ export default function ProjectsDashboard() {
             </Group>
           </Stack>
         </form>
+      </Modal>
+
+      <Modal
+        opened={publicationAction !== null}
+        onClose={() => setPublicationAction(null)}
+        title={publicationAction?.action === 'unpublish' ? 'Despublicar sitio' : 'Publicar sitio'}
+        centered
+        radius="lg"
+      >
+        <Stack gap="md">
+          {publicationError && <Alert color="red" role="alert">{publicationError}</Alert>}
+          {publicationAction?.action === 'unpublish' ? (
+            <Text>
+              <strong>{publicationAction.project.name}</strong> dejará de estar disponible en /s/{publicationAction.project.slug} y su formulario dejará de recibir mensajes. El borrador se conserva y puedes volver a publicarlo cuando quieras.
+            </Text>
+          ) : (
+            <Text>
+              Se publicará el último borrador guardado de <strong>{publicationAction?.project.name}</strong> en /s/{publicationAction?.project.slug}.
+              {publicationAction?.project.hasPublished ? ' Reemplazará la versión publicada actual.' : ''}
+            </Text>
+          )}
+          <Group justify="flex-end" mt="sm">
+            <Button variant="default" onClick={() => setPublicationAction(null)}>
+              Cancelar
+            </Button>
+            <Button
+              color={publicationAction?.action === 'unpublish' ? 'red' : undefined}
+              onClick={confirmPublicationAction}
+              loading={publicationBusy}
+            >
+              {publicationAction?.action === 'unpublish' ? 'Despublicar' : 'Publicar'}
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
 
       <Modal

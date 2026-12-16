@@ -111,3 +111,5 @@ Publicar debe ser una operación explícita:
 La acción `POST /api/projects/:projectId/publish` exige el permiso `publication:publish`, valida el borrador completo con el registro vigente de bloques y crea el snapshot junto con el cambio de `published_version_id` en un batch atómico de D1. La operación compara `draft_revision`; no reescribe el borrador. El editor solo habilita la acción cuando el autoguardado terminó.
 
 El borrador puede continuar cambiando después de publicar. La página pública no debe reflejar esos cambios hasta la siguiente publicación.
+
+`DELETE /api/projects/:projectId/publish` despublica: con el mismo permiso, quita el puntero `published_version_id` sin borrar snapshots ni el borrador. El dashboard ofrece publicar y despublicar desde el menú de cada card (ver [Publicación y dominios](07-publicacion-y-dominios.md#publicación-del-mvp)).

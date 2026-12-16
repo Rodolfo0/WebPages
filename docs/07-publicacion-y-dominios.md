@@ -62,6 +62,10 @@ El editor usa `POST /api/projects/:projectId/publish` y exige que el borrador es
 
 Los cambios posteriores se quedan en el borrador hasta que el usuario vuelva a publicar.
 
+El menú de cada card del dashboard también ofrece «Publicar sitio» (o «Publicar de nuevo») y «Despublicar sitio» a quien tenga `publication:publish`, siempre con confirmación. Publicar desde la card usa el mismo `POST` con la `draftRevision` que devolvió la lista de proyectos: publica el último borrador guardado, y si cambió desde entonces responde `409`.
+
+`DELETE /api/projects/:projectId/publish` despublica el sitio. Exige el mismo permiso, pone `published_version_id` en `NULL` y devuelve el estado a `draft` (un proyecto archivado sigue archivado). Desde ese momento la página pública, sus assets y su formulario responden `404`, como un sitio nunca publicado. No borra snapshots ni toca el borrador, y volver a publicar crea un snapshot nuevo. Despublicar un sitio que no está publicado responde `400`.
+
 ## Normalización de slugs
 
 El slug debe:

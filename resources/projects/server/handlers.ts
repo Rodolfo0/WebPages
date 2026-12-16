@@ -17,7 +17,7 @@ import {
   ProjectManagementError,
   updateProject,
 } from './manage-projects';
-import { publishProject } from './publish-project';
+import { publishProject, unpublishProject } from './publish-project';
 
 type ProjectBindings = AuthBindings & { DB?: D1Database };
 
@@ -164,6 +164,25 @@ export async function handlePublishProject(
       const { draftRevision } = parsePublishProjectInput(await readJsonBody(request));
       const project = await publishProject(requireDatabase(bindings), user, projectId, draftRevision);
       return projectJson({ project }, 201);
+    } catch (error) {
+      return projectErrorResponse(error);
+    }
+  });
+}
+
+export async function handleUnpublishProject(
+  request: Request,
+  bindings: ProjectBindings,
+  projectId: string,
+) {
+  if (!sameOriginMutation(request)) {
+    return projectJson({ error: 'origin_rejected', message: 'La solicitud no tiene un origen válido.' }, 403);
+  }
+
+  return withAuthUser(request, bindings, async (user: AuthUser) => {
+    try {
+      const project = await unpublishProject(requireDatabase(bindings), user, projectId);
+      return projectJson({ project });
     } catch (error) {
       return projectErrorResponse(error);
     }

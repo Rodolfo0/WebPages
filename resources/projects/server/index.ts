@@ -23,7 +23,8 @@ export {
   handleGetProject,
   handleListProjects,
   handlePublishProject,
+  handleUnpublishProject,
   handleUpdateProject,
 } from './handlers';
-export { publishProject } from './publish-project';
+export { publishProject, unpublishProject } from './publish-project';
 export { isAssetInActivePublishedVersion } from './published-assets';

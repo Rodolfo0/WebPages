@@ -6,7 +6,7 @@ import { createSiteDocumentSchema } from '../../../site-document';
 import { createPortfolioTemplate } from '../../domain/portfolio-template';
 import { ProjectDraftConflictError, getProjectDraft, updateProject } from '../../server/manage-projects';
 import { createProjectWithOwner } from '../../server/create-project';
-import { publishProject } from '../../server/publish-project';
+import { publishProject, unpublishProject } from '../../server/publish-project';
 import { ProjectInputError } from '../../domain/project';
 
 const user = { id: 'publisher-subject', email: 'publisher@example.test' };
@@ -127,5 +127,32 @@ describe('publishProject', () => {
       .bind(created.projectId).run();
     await expect(publishProject(database, user, created.projectId, 0)).rejects.toBeInstanceOf(ProjectInputError);
     expect((await projectState(created.projectId))?.publishedVersionId).toBeNull();
+  });
+});
+
+describe('unpublishProject', () => {
+  it('takes the site down, keeps the snapshots and the draft, and allows publishing again', async () => {
+    const created = await createProject();
+    const first = await publishProject(database, user, created.projectId, 0);
+
+    await expect(unpublishProject(database, user, created.projectId)).resolves.toEqual({ id: created.projectId, published: false });
+    expect(await projectState(created.projectId)).toMatchObject({ status: 'draft', publishedVersionId: null, draftRevision: 0 });
+    expect(await resolvePublishedSite(database, created.slug)).toBeNull();
+    const kept = await database.prepare('SELECT id FROM site_versions WHERE project_id = ?')
+      .bind(created.projectId).all<{ id: string }>();
+    expect(kept.results.map((version) => version.id)).toEqual([first.siteVersionId]);
+
+    await expect(unpublishProject(database, user, created.projectId)).rejects.toBeInstanceOf(ProjectInputError);
+
+    const again = await publishProject(database, user, created.projectId, 0);
+    expect((await resolvePublishedSite(database, created.slug))?.siteVersionId).toBe(again.siteVersionId);
+  });
+
+  it('requires the publish permission', async () => {
+    const created = await createProject();
+    await publishProject(database, user, created.projectId, 0);
+    await expect(unpublishProject(database, { id: 'stranger', email: 'stranger@example.test' }, created.projectId))
+      .rejects.toMatchObject({ code: 'project_access_denied' });
+    expect((await projectState(created.projectId))?.status).toBe('published');
   });
 });
