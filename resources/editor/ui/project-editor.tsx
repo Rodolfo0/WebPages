@@ -20,7 +20,7 @@ import type { HotkeyItem } from '@mantine/hooks';
 import { DragDropProvider, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable } from '@dnd-kit/react';
 import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowUp, Copy, Globe, ImageMinus, Monitor, Pencil, Redo2, Smartphone, Trash2, Undo2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Globe, ImageMinus, Monitor, Pencil, Redo2, Settings2, Smartphone, Trash2, Undo2, Upload } from 'lucide-react';
 import { create, type Delta } from 'jsondiffpatch';
 import { findMissingContentImageAltPaths, portfolioBlockRegistry, requireBlock } from '../../blocks';
 import type { BlockProps, JsonValue, SiteDocument } from '../../site-document';
@@ -30,9 +30,13 @@ import {
   deleteBlockFromDocument,
   duplicateBlockInDocument,
   moveBlockInDocument,
+  SiteDetailsValidationError,
   updateBlockProps,
+  updateSiteDetails,
+  type SiteDetails,
 } from '../domain/document';
 import styles from './editor.module.css';
+import { SiteDetailsModal } from './site-details-modal';
 
 type ProjectSummary = {
   id: string;
@@ -328,6 +332,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
   const [sectionsPanelVisible, setSectionsPanelVisible] = useState(true);
   const [history, setHistory] = useState<{ past: HistoryEntry[]; future: HistoryEntry[] }>({ past: [], future: [] });
   const [catalogOpened, setCatalogOpened] = useState(false);
+  const [siteDetailsOpened, setSiteDetailsOpened] = useState(false);
   const [blockPendingDelete, setBlockPendingDelete] = useState<{ pageId: string; blockId: string; label: string } | null>(null);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogError, setCatalogError] = useState('');
@@ -384,6 +389,17 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       setSaveError('');
     }
     setEditorData({ ...editorData, draftDocument: nextDocument });
+  }
+
+  function changeSiteDetails(details: SiteDetails) {
+    if (!editorData?.project.canEdit) return null;
+    try {
+      commitDocument(updateSiteDetails(editorData.draftDocument, details));
+      return null;
+    } catch (error) {
+      if (error instanceof SiteDetailsValidationError) return error.fields;
+      throw error;
+    }
   }
 
   const syncSelectedProperties = useCallback((document: SiteDocument) => {
@@ -1390,6 +1406,9 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
                 <Button size="xs" variant={previewMode === 'desktop' ? 'filled' : 'default'} aria-pressed={previewMode === 'desktop'} aria-label="Vista de escritorio" onClick={() => setPreviewMode('desktop')}><Monitor size={14} aria-hidden="true" /> Escritorio</Button>
                 <Button size="xs" variant={previewMode === 'mobile' ? 'filled' : 'default'} aria-pressed={previewMode === 'mobile'} aria-label="Vista móvil" onClick={() => setPreviewMode('mobile')}><Smartphone size={14} aria-hidden="true" /> Móvil</Button>
               </Button.Group>
+              <Button size="xs" variant="default" leftSection={<Settings2 size={14} aria-hidden="true" />} onClick={() => setSiteDetailsOpened(true)}>
+                Datos del sitio
+              </Button>
               <Button size="xs" variant="default" aria-label={sectionsPanelVisible ? 'Ocultar panel lateral' : 'Mostrar panel lateral'} aria-pressed={!sectionsPanelVisible} onClick={() => setSectionsPanelVisible((visible) => !visible)}>
                 {sectionsPanelVisible ? 'Ocultar panel' : 'Mostrar panel'}
               </Button>
@@ -1677,6 +1696,15 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
           </div>
         ) : null}
       </div>
+      {editorData && (
+        <SiteDetailsModal
+          opened={siteDetailsOpened}
+          onClose={() => setSiteDetailsOpened(false)}
+          details={{ title: editorData.draftDocument.site.title, description: editorData.draftDocument.site.description ?? '' }}
+          canEdit={editorData.project.canEdit}
+          onChange={changeSiteDetails}
+        />
+      )}
       <Modal
         opened={catalogOpened}
         onClose={() => setCatalogOpened(false)}

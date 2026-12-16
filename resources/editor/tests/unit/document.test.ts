@@ -6,7 +6,9 @@ import {
   duplicateBlockInDocument,
   moveBlockInDocument,
   BlockPropsValidationError,
+  SiteDetailsValidationError,
   updateBlockProps,
+  updateSiteDetails,
 } from '../../domain/document';
 
 describe('updateBlockProps', () => {
@@ -162,5 +164,32 @@ describe('block composition actions', () => {
     expect(result.pages[0].blocks.some((block) => block.id === removedId)).toBe(false);
     expect(result.pages[0].blocks).toHaveLength(page.blocks.length - 1);
     expect(page.blocks).toHaveLength(result.pages[0].blocks.length + 1);
+  });
+});
+
+describe('updateSiteDetails', () => {
+  it('updates the title and description without mutating the document', () => {
+    const document = createPortfolioTemplate('Alex Rivera', 'alex-rivera');
+    const next = updateSiteDetails(document, { title: '  Estudio Rivera ', description: ' Diseño y fotografía. ' });
+
+    expect(next.site).toMatchObject({ title: 'Estudio Rivera', description: 'Diseño y fotografía.', slug: 'alex-rivera' });
+    expect(document.site.title).toBe('Alex Rivera');
+  });
+
+  it('removes a blank description', () => {
+    const document = createPortfolioTemplate('Alex Rivera', 'alex-rivera');
+    expect(updateSiteDetails(document, { title: 'Alex', description: '   ' }).site).not.toHaveProperty('description');
+  });
+
+  it('reports invalid fields', () => {
+    const document = createPortfolioTemplate('Alex Rivera', 'alex-rivera');
+    let error: unknown;
+    try {
+      updateSiteDetails(document, { title: ' ', description: 'x'.repeat(161) });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(SiteDetailsValidationError);
+    expect(Object.keys((error as SiteDetailsValidationError).fields).sort()).toEqual(['description', 'title']);
   });
 });

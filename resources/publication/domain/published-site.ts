@@ -33,3 +33,31 @@ export function publishedSiteTitle({ document }: Pick<PublishedSite, 'document'>
   if (site === null || typeof site !== 'object' || !('title' in site)) return 'Sitio publicado';
   return typeof site.title === 'string' && site.title.trim() ? site.title : 'Sitio publicado';
 }
+
+/** Description stored in the snapshot, or null when it has none. */
+export function publishedSiteDescription({ document }: Pick<PublishedSite, 'document'>) {
+  const { site } = document;
+  if (site === null || typeof site !== 'object' || !('description' in site)) return null;
+  return typeof site.description === 'string' && site.description.trim() ? site.description.trim() : null;
+}
+
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Absolute URL of a site's managed address on the host that received the request, or null when the
+ * `Host` header is not a plain host with an optional port. Local hosts use `http`; every deployed
+ * host is served over `https`.
+ */
+export function managedSiteUrl(host: string | null | undefined, slug: string) {
+  if (!host || !isSlug(slug) || !/^[a-z0-9.\-[\]:]+$/i.test(host)) return null;
+
+  let origin: URL;
+  try {
+    origin = new URL(`http://${host}`);
+  } catch {
+    return null;
+  }
+  if (origin.host !== host.toLowerCase()) return null;
+  origin.protocol = LOCAL_HOSTNAMES.has(origin.hostname) ? 'http:' : 'https:';
+  return new URL(managedPathPrefix(slug), origin).href;
+}

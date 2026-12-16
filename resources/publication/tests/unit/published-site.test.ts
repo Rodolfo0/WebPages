@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalSitePath, publishedSiteTitle } from '../..';
+import { canonicalSitePath, managedSiteUrl, publishedSiteDescription, publishedSiteTitle } from '../..';
 
 describe('canonicalSitePath', () => {
   it('corrects only the case', () => {
@@ -29,4 +29,28 @@ describe('publishedSiteTitle', () => {
     'falls back for %j',
     (document) => expect(publishedSiteTitle({ document })).toBe('Sitio publicado'),
   );
+});
+
+describe('publishedSiteDescription', () => {
+  it('reads a trimmed description and ignores missing or blank ones', () => {
+    expect(publishedSiteDescription({ document: { site: { description: ' Mi trabajo. ' } } })).toBe('Mi trabajo.');
+    expect(publishedSiteDescription({ document: { site: { description: '  ' } } })).toBeNull();
+    expect(publishedSiteDescription({ document: { site: {} } })).toBeNull();
+    expect(publishedSiteDescription({ document: {} })).toBeNull();
+  });
+});
+
+describe('managedSiteUrl', () => {
+  it('builds an https URL on deployed hosts and http on local ones', () => {
+    expect(managedSiteUrl('sites.example.com', 'ana')).toBe('https://sites.example.com/s/ana');
+    expect(managedSiteUrl('Sites.Example.com:443', 'ana')).toBe('https://sites.example.com/s/ana');
+    expect(managedSiteUrl('localhost:5173', 'ana')).toBe('http://localhost:5173/s/ana');
+  });
+
+  it('rejects hosts that are not a plain host and port, and invalid slugs', () => {
+    expect(managedSiteUrl(null, 'ana')).toBeNull();
+    expect(managedSiteUrl('evil.test/path', 'ana')).toBeNull();
+    expect(managedSiteUrl('user@evil.test', 'ana')).toBeNull();
+    expect(managedSiteUrl('sites.example.com', '../admin')).toBeNull();
+  });
 });

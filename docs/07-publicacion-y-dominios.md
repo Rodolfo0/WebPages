@@ -111,13 +111,12 @@ sitio»):
 - Un snapshot que ya no cumple el registro de bloques vigente responde `404` y
   registra `published_snapshot_invalid`, también solo con IDs. Lo mismo pasa si
   no tiene página `/`.
-- Las respuestas no se almacenan en caché hasta que el Issue 23 defina la
-  política.
+- Las respuestas no se almacenan en caché (ver «Caché e invalidación»).
 - La página renderiza los bloques de la página `/` del snapshot con los mismos
   componentes del editor y el tema del documento. Los bloques ocultos no se
   incluyen en el HTML. El formulario de contacto recibe
   `/api/sites/{slug}/messages` como destino.
-- La página no se indexa hasta que el Issue 23 defina el SEO básico.
+- La página se puede indexar y lleva la metadata descrita en «SEO básico».
 
 ## Direcciones del sitio
 
@@ -180,8 +179,37 @@ La compra de dominios y la configuración DNS no forman parte del MVP.
 
 ## Caché e invalidación
 
-Una publicación debe invalidar o versionar la respuesta pública. El sistema no debe servir un snapshot viejo después de confirmar la publicación, salvo que exista una ventana de caché documentada.
+La página pública no se guarda en ninguna caché, así que la ventana es cero: la
+petición siguiente a una publicación confirmada ya sirve el nuevo snapshot.
+
+- `app/s/[slug]/page.tsx` declara `dynamic = 'force-dynamic'`. Cada petición
+  lee de D1 el `published_version_id` activo y Vinext responde con
+  `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`.
+- No hay nada que invalidar al publicar: el cambio del puntero en D1 es la
+  invalidación.
+- Si más adelante se cachea en el edge, la clave debe incluir el ID de la
+  versión publicada, o publicar debe purgar la URL. Hay que documentar la ventana
+  elegida aquí.
 
 ## SEO básico
 
-Cada proyecto publicado debe permitir título, descripción, URL canónica y datos básicos para compartir. Si el runtime no entrega HTML inicial desde el servidor, hay que resolverlo antes de considerar completa la publicación de landing pages.
+El título y la descripción son `site.title` y `site.description` del documento.
+Se editan en el editor con **Datos del sitio** y, como el resto del borrador, se
+publican con la siguiente publicación. Una descripción vacía se elimina del
+documento.
+
+`generateMetadata` de `/s/:slug` los lee del snapshot y Vinext los escribe en el
+HTML inicial, renderizado en el servidor:
+
+- `<title>` y `<meta name="description">`, que se omite si no hay descripción.
+- `<link rel="canonical">` con la dirección administrada `/s/<slug>`, hoy la
+  única y la principal. Cuando existan dominios propios, debe apuntar a la
+  dirección principal.
+- Open Graph (`og:type`, `og:title`, `og:description`, `og:url`,
+  `og:site_name`) y `twitter:card` `summary`.
+
+La URL absoluta se construye con el header `Host` de la petición
+(`managedSiteUrl`): `https` en cualquier host desplegado y `http` en
+`localhost`. Si el `Host` no es un host con puerto opcional, se omiten la URL
+canónica y `og:url`. Todavía no hay imagen para compartir ni `robots.txt` o
+sitemap.
