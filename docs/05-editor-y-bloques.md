@@ -102,6 +102,8 @@ El catálogo del canvas se deriva de `portfolioBlockRegistry`. Al añadir un blo
 
 En escritorio, el canvas ocupa el área principal a la izquierda y la lista de secciones queda a la derecha. El catálogo se abre en un modal al pulsar «Agregar sección» y se cierra después de agregar un bloque.
 
+«Datos del sitio», en la barra del editor, abre un modal para editar `site.title` (obligatorio, hasta 120 caracteres) y `site.description` (hasta 160). `updateSiteDetails` valida el documento completo; cada cambio válido entra en el historial y se autoguarda como cualquier otra edición, y uno inválido muestra el error junto al campo sin tocar el borrador. Se usan en la metadata de la página pública (ver [Publicación y dominios](07-publicacion-y-dominios.md#seo-básico)).
+
 ## Estado de guardado
 
 El editor debe mostrar si el borrador está guardado, guardando o tiene un error. Si una petición falla, el contenido local temporal no debe desaparecer sin avisar al usuario.

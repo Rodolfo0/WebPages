@@ -143,3 +143,41 @@ export function deleteBlockFromDocument(document: SiteDocument, pageId: string, 
       : candidate),
   });
 }
+
+/** Details of the site shown by browsers, search engines and link previews. */
+export type SiteDetails = { title: string; description: string };
+
+export class SiteDetailsValidationError extends Error {
+  readonly code = 'site_details_invalid';
+  readonly fields: Partial<Record<keyof SiteDetails, string>>;
+
+  constructor(fields: Partial<Record<keyof SiteDetails, string>>) {
+    super(Object.values(fields)[0] ?? 'Revisa los datos del sitio.');
+    this.name = 'SiteDetailsValidationError';
+    this.fields = fields;
+  }
+}
+
+/**
+ * Updates the site title and description without mutating the current document. An empty
+ * description is removed, so the public page falls back to no description instead of a blank one.
+ */
+export function updateSiteDetails(document: SiteDocument, details: SiteDetails) {
+  const site: Record<string, unknown> = { ...document.site, title: details.title };
+  const description = details.description.trim();
+  if (description) site.description = description;
+  else delete site.description;
+  const parsed = editorDocumentSchema.safeParse({ ...document, site });
+  if (parsed.success) return parsed.data;
+
+  const fields: Partial<Record<keyof SiteDetails, string>> = {};
+  for (const issue of parsed.error.issues) {
+    const [scope, field] = issue.path;
+    if (scope === 'site' && (field === 'title' || field === 'description')) {
+      fields[field] ??= field === 'title'
+        ? 'Escribe un título de hasta 120 caracteres.'
+        : 'Usa una descripción de hasta 160 caracteres.';
+    }
+  }
+  throw new SiteDetailsValidationError(Object.keys(fields).length > 0 ? fields : { title: 'Revisa los datos del sitio.' });
+}

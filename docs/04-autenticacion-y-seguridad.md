@@ -117,7 +117,7 @@ Cada consulta privada debe resolver `AuthUser.id` contra `users.auth_subject` y 
 - Leer o modificar un proyecto.
 - Subir, eliminar o usar un asset.
 - Leer mensajes.
-- Crear una versión publicada.
+- Crear una versión publicada o despublicar el sitio (ambas con `publication:publish`).
 - Generar una exportación.
 
 Cada proyecto tiene un único rol de sistema `owner`, asignado a entre una y tres membresías activas. Todos los owners tienen permisos completos; un owner puede agregar o quitar owners si el proyecto conserva al menos uno y nunca supera tres. La creación del proyecto, del rol owner y de la membresía de quien lo crea se ejecuta en un batch atómico de D1. Los roles personalizados son propios del proyecto y solo pueden usar los permisos asignados por un owner. Publicar, consultar/gestionar mensajes y exportar requieren el permiso correspondiente; los permisos para gestionar roles, owners o eliminar el proyecto quedan reservados al rol `owner`.

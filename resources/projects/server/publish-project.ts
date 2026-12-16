@@ -175,3 +175,56 @@ export async function publishProject(
     throw new ProjectManagementError();
   }
 }
+
+/**
+ * Takes the published site down: the project stops pointing at a snapshot, so its public page,
+ * public assets and forms answer as if it had never been published. The snapshots and the draft are
+ * kept, and publishing again creates a new snapshot.
+ */
+export async function unpublishProject(database: D1Database, authUser: AuthUser, projectId: string) {
+  if (!projectId.trim()) throw projectAccessDenied();
+
+  try {
+    const db = createDb(database);
+    const [project] = await db
+      .select({ id: projects.id, publishedVersionId: projects.publishedVersionId })
+      .from(projects)
+      .where(and(
+        eq(projects.id, projectId),
+        projectPermissionPredicate(authUser.id, projectId, 'publication:publish'),
+      ))
+      .limit(1);
+
+    if (!project) throw projectAccessDenied();
+    if (!project.publishedVersionId) throw new ProjectInputError('El sitio no está publicado.');
+
+    const result = await database.prepare(`
+      UPDATE projects
+      SET published_version_id = NULL,
+        status = CASE WHEN status = 'archived' THEN 'archived' ELSE 'draft' END,
+        updated_at = ?
+      WHERE id = ?
+        AND published_version_id IS NOT NULL
+        AND ${permissionExists('projects')}
+    `).bind(Date.now(), projectId, authUser.id).run();
+
+    // Another request took it down first: the outcome the person asked for already holds.
+    if ((result.meta?.changes ?? 0) === 0) {
+      const [current] = await db
+        .select({ publishedVersionId: projects.publishedVersionId })
+        .from(projects)
+        .where(eq(projects.id, projectId))
+        .limit(1);
+      if (current?.publishedVersionId) throw new ProjectManagementError();
+    }
+
+    return { id: projectId, published: false as const };
+  } catch (error) {
+    if (
+      error instanceof ProjectAccessError
+      || error instanceof ProjectInputError
+      || error instanceof ProjectManagementError
+    ) throw error;
+    throw new ProjectManagementError();
+  }
+}

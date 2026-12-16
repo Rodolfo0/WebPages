@@ -87,3 +87,60 @@ describe('ProjectsDashboard slugs', () => {
     expect(slugInput()).toHaveValue('portafolio-profesional-de-arquitectura-y-diseno-interior-de-ana');
   });
 });
+
+describe('ProjectsDashboard publication actions', () => {
+  const fetchMock = vi.fn();
+  const requestsTo = (method: string) => fetchMock.mock.calls
+    .filter(([, init]) => (init as RequestInit | undefined)?.method === method)
+    .map(([url, init]) => ({ url, body: (init as RequestInit).body }));
+
+  function renderWith(overrides: Record<string, unknown>) {
+    const listed = { ...project, draftRevision: 4, canPublish: true, ...overrides };
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ projects: [listed] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<MantineProvider><ProjectsDashboard /></MantineProvider>);
+  }
+
+  async function chooseAction(name: string) {
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones para Ayuda' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name, hidden: true }));
+  }
+
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockImplementation(() => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('publishes the saved draft revision after confirming', async () => {
+    renderWith({});
+    await chooseAction('Publicar sitio');
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar', hidden: true }));
+
+    await waitFor(() => expect(requestsTo('POST')).toEqual([
+      { url: '/api/projects/p1/publish', body: JSON.stringify({ draftRevision: 4 }) },
+    ]));
+    expect(await screen.findByText('Se publicó el sitio de Ayuda.')).toBeInTheDocument();
+  });
+
+  it('unpublishes a published site after confirming', async () => {
+    renderWith({ status: 'published', hasPublished: true });
+    await chooseAction('Despublicar sitio');
+    fireEvent.click(await screen.findByRole('button', { name: 'Despublicar', hidden: true }));
+
+    await waitFor(() => expect(requestsTo('DELETE')).toEqual([{ url: '/api/projects/p1/publish', body: undefined }]));
+    expect(await screen.findByText('El sitio de Ayuda ya no está publicado.')).toBeInTheDocument();
+  });
+
+  it('hides publication actions without the publish permission', async () => {
+    renderWith({ status: 'published', hasPublished: true, canPublish: false });
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones para Ayuda' }));
+    await screen.findByRole('menuitem', { name: 'Editar nombre y dirección', hidden: true });
+    expect(screen.queryByRole('menuitem', { name: 'Despublicar sitio', hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Publicar de nuevo', hidden: true })).not.toBeInTheDocument();
+  });
+});
