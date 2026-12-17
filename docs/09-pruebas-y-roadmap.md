@@ -127,6 +127,22 @@ referencias; un ID que aparezca en texto ordinario no cuenta como referencia.
 - Resolución de assets referenciados.
 - Conversión del documento a datos Astro.
 
+### Validaciones y reglas de seguridad
+
+Cada regla de seguridad del Issue 27 tiene pruebas que la rechazan de forma
+explícita:
+
+| Regla | Pruebas |
+| --- | --- |
+| Documentos inválidos y propiedades desconocidas en cualquier nivel del `SiteDocument` (documento, sitio, tema, página, bloque y props), tipos no registrados, props que no son JSON, colores y rutas inválidos, IDs y rutas duplicados | `resources/site-document/tests/unit/site-document.test.ts` |
+| Slugs reservados, duplicados (también en altas y renombres simultáneos) y mal formados | `resources/projects/tests/unit/project-slug.test.ts`, `resources/projects/tests/integration/slugs.integration.test.ts` |
+| Protocolos inseguros (`javascript:`, `data:`, `vbscript:`, `file:` y variantes ofuscadas) en todas las props de enlace de los bloques registrados | `resources/blocks/tests/unit/safe-urls.test.ts` |
+| Tipos de archivo no permitidos (SVG, HTML, JS), tamaño mayor a 10 MiB, contenido que no coincide con el formato declarado, dimensiones excesivas y nombres con caracteres de control | `resources/assets/tests/unit/asset-domain.test.ts`, `resources/assets/tests/integration/asset-access.integration.test.ts` |
+| Acceso a recursos ajenos: proyectos, publicación, assets (también desde un proyecto propio) y mensajes | `resources/projects/tests/integration/*.integration.test.ts`, `resources/assets/tests/integration/asset-access.integration.test.ts`, `resources/messages/tests/integration/inbox.integration.spec.ts` |
+| Sesiones ausentes, inválidas y expiradas: en el adaptador y en cada ruta privada de proyectos y assets, que responden `401` sin consultar D1 | `resources/auth/tests/unit/adapter.test.ts`, `resources/*/tests/unit/private-routes-session.test.ts`, `resources/messages/tests/unit/inbox-handlers.test.ts` |
+
+Si se agrega una regla o una ruta privada, añade su caso a esta tabla.
+
 ## Pruebas de integración
 
 - Registro y sesión con el proveedor elegido.
