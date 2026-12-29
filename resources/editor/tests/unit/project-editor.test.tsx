@@ -367,19 +367,77 @@ describe('ProjectEditor properties panel', () => {
     expect(screen.getByRole('switch', { name: 'Ocultar sección' })).toBeChecked();
   });
 
+  it('undoes a run of keystrokes in one field as a single change', async () => {
+    renderEditor();
+
+    const headline = await screen.findByLabelText('Titular');
+    const original = (headline as HTMLInputElement).value;
+    for (const value of ['A', 'An', 'Ana']) fireEvent.change(headline, { target: { value } });
+    fireEvent.change(screen.getByLabelText('Texto superior'), { target: { value: 'Taller' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.getByLabelText('Texto superior')).toHaveValue('Portafolio');
+    expect(screen.getByLabelText('Titular')).toHaveValue('Ana');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.getByLabelText('Titular')).toHaveValue(original);
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rehacer' }));
+    expect(screen.getByLabelText('Titular')).toHaveValue('Ana');
+  });
+
+  it('starts a new change after a pause in the same field', async () => {
+    renderEditor();
+
+    const headline = await screen.findByLabelText('Titular');
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(10_000);
+      fireEvent.change(headline, { target: { value: 'Ana' } });
+      now.mockReturnValue(12_000);
+      fireEvent.change(headline, { target: { value: 'Ana López' } });
+    } finally {
+      now.mockRestore();
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.getByLabelText('Titular')).toHaveValue('Ana');
+  });
+
+  it('leaves nothing to undo when the text returns to its starting value', async () => {
+    renderEditor();
+
+    const headline = await screen.findByLabelText('Titular');
+    const original = (headline as HTMLInputElement).value;
+    fireEvent.change(headline, { target: { value: `${original}!` } });
+    fireEvent.change(headline, { target: { value: original } });
+
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled();
+  });
+
+  it('labels every property of experience and testimonials in Spanish', async () => {
+    renderEditor();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Seleccionar sección 3: Experiencia, página/ }));
+    expect(screen.getAllByLabelText('Empresa')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: /Seleccionar sección 6: Testimonios, página/ }));
+    expect(screen.getAllByLabelText('Autor')).toHaveLength(2);
+  });
+
   it('toggles visual setups between default, modern and artsy', async () => {
     renderEditor();
 
     const setupCombobox = await screen.findByRole('combobox', { name: 'Estilo' });
-    expect(setupCombobox).toHaveValue('Default');
+    expect(setupCombobox).toHaveValue('Clásico');
 
     fireEvent.click(setupCombobox);
-    fireEvent.click(await screen.findByText('Modern'));
-    expect(screen.getByRole('combobox', { name: 'Estilo' })).toHaveValue('Modern');
+    fireEvent.click(await screen.findByText('Moderno'));
+    expect(screen.getByRole('combobox', { name: 'Estilo' })).toHaveValue('Moderno');
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Estilo' }));
-    fireEvent.click(await screen.findByText('Artsy'));
-    expect(screen.getByRole('combobox', { name: 'Estilo' })).toHaveValue('Artsy');
+    fireEvent.click(await screen.findByText('Artístico'));
+    expect(screen.getByRole('combobox', { name: 'Estilo' })).toHaveValue('Artístico');
   });
 
   it('disables editing when the project is read-only', async () => {
