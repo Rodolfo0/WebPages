@@ -13,7 +13,7 @@
 .heroSection[data-setup='modern'] h1 {
   letter-spacing: -0.025em;
   font-weight: 800;
-  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-size: clamp(2.25rem, 4cqi, 3rem);
   line-height: 1.15;
 }
 
@@ -21,7 +21,7 @@
   font-style: italic;
   letter-spacing: -0.01em;
   font-weight: 400;
-  font-size: clamp(2.5rem, 4.5vw, 3.25rem);
+  font-size: clamp(2.5rem, 4.5cqi, 3.25rem);
   line-height: 1.2;
 }
 
@@ -34,7 +34,6 @@
 }
 
 .heroImage {
-  order: -1;
   transition: transform 0.2s ease, margin 0.2s ease;
 }
 
@@ -132,18 +131,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  justify-content: inherit;
+  justify-content: var(--block-justify);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-:global([data-block-align='center']) .actions {
-  justify-content: center;
-}
-
-:global([data-block-align='right']) .actions {
-  justify-content: flex-end;
 }
 
 .actionButton,
@@ -192,7 +183,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: inherit;
+  justify-content: var(--block-justify);
   gap: 0.25rem 0.75rem;
 }
 
@@ -226,7 +217,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  justify-content: inherit;
+  justify-content: var(--block-justify);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -277,7 +268,6 @@
 }
 
 .hero[data-setup='modern'] .heroImage {
-  order: -1;
   max-width: 18rem;
   aspect-ratio: 1 / 1;
   border-radius: 1.5rem;
@@ -329,7 +319,6 @@
 }
 
 .hero[data-setup='artsy'] .heroImage {
-  order: -1;
   max-width: 17rem;
   aspect-ratio: 1 / 1;
   border-radius: 2.5rem 0.5rem 2.5rem 0.5rem;
@@ -466,7 +455,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
-  justify-content: inherit;
+  justify-content: var(--block-justify);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -543,7 +532,26 @@
   margin: 0;
   padding-inline-start: 0.75rem;
   border-inline-start: 3px solid var(--block-accent);
-  text-align: start;
+}
+
+:global([data-block-align='center']) .quote {
+  padding: 0;
+  border: 0;
+}
+
+:global([data-block-align='right']) .quote {
+  padding-inline: 0 0.75rem;
+  border-inline: 0 solid var(--block-accent);
+  border-inline-end-width: 3px;
+}
+
+/* Text narrower than its section follows the alignment of the section. */
+:global([data-block-align='center']) :is(.lead, .prose > p, .entrySubtitle, .entryDescription) {
+  margin-inline: auto;
+}
+
+:global([data-block-align='right']) :is(.lead, .prose > p, .entrySubtitle, .entryDescription) {
+  margin-inline: auto 0;
 }
 
 .about {
@@ -551,13 +559,18 @@
   flex-wrap: wrap;
   gap: 1.5rem;
   align-items: flex-start;
-  justify-content: inherit;
+  justify-content: var(--block-justify);
 }
 
 .about > * {
   flex: 1 1 16rem;
   min-width: 0;
   max-width: 100%;
+}
+
+/* Without a portrait, the text takes the whole row instead of the image column. */
+.about > :only-child {
+  grid-column: 1 / -1;
 }
 
 /* Default setup: a polished, balanced baseline for every information type. */
@@ -632,10 +645,6 @@
   gap: 0.75rem 1.5rem;
 }
 
-:global([data-setup='modern']) .footerLinks {
-  justify-content: flex-end;
-}
-
 /* Artsy setup: editorial, expressive layouts that reveal personality immediately. */
 :global([data-setup='artsy']) .about {
   position: relative;
@@ -645,7 +654,7 @@
   align-items: center;
 }
 
-:global([data-setup='artsy']) .about::before {
+:global([data-setup='artsy']) .about:has(> .portrait)::before {
   position: absolute;
   content: '';
   width: 4rem;
@@ -781,7 +790,7 @@
   padding-block: 0.75rem;
 }
 
-@media (max-width: 44rem) {
+@container (max-width: 44rem) {
   :global([data-setup='default']) .about,
   :global([data-setup='modern']) .about,
   :global([data-setup='artsy']) .about {
@@ -808,7 +817,8 @@
     grid-template-columns: 1fr;
   }
 
-  :global([data-setup='artsy']) .projectCard {
+  :global([data-setup='modern']) .projectCard:nth-child(n),
+  :global([data-setup='artsy']) .projectCard:nth-child(n) {
     transform: none;
   }
 }

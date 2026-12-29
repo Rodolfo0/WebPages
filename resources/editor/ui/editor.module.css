@@ -161,7 +161,8 @@
 }
 
 .pageCanvas[data-preview='mobile'] {
-  width: 375px;
+  /* 375px for the site plus the 1px border on each side. */
+  width: 377px;
   max-width: 100%;
   min-height: 48rem;
   outline: 1px solid var(--mantine-color-gray-3);

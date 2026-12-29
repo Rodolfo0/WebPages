@@ -12,7 +12,7 @@ import {
   optionalBlockUrlSchema,
   shortTextSchema,
 } from '../../domain/shared-props';
-import { BlockSection } from '../block-renderer';
+import { BlockHeading, BlockSection } from '../block-renderer';
 import { BlockActions, BlockMedia } from '../block-parts';
 import styles from '../portfolio-blocks.module.css';
 
@@ -75,6 +75,7 @@ export const heroBlock = defineBlock({
       headingId={`${blockId}-heading`}
       heading={props.headline}
       headingLevel={1}
+      headingPlacement="content"
       hidden={props.hidden}
       className={styles.heroSection}
       data-setup={setup}
@@ -85,13 +86,14 @@ export const heroBlock = defineBlock({
         data-setup={setup}
         data-spacing={props.spacing}
       >
-        {props.eyebrow ? <p className={styles.eyebrow}>{props.eyebrow}</p> : null}
-        {props.introduction ? <p className={styles.lead}>{props.introduction}</p> : null}
         <BlockMedia
           assetId={props.imageAssetId}
           alt={props.imageAlt}
           className={styles.heroImage}
         />
+        {props.eyebrow ? <p className={styles.eyebrow}>{props.eyebrow}</p> : null}
+        <BlockHeading id={`${blockId}-heading`} level={1}>{props.headline}</BlockHeading>
+        {props.introduction ? <p className={styles.lead}>{props.introduction}</p> : null}
         <BlockActions
           items={props.ctaUrl ? [{ label: props.ctaLabel, url: props.ctaUrl, style: 'button' }] : []}
         />

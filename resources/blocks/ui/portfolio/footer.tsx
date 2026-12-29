@@ -71,6 +71,7 @@ export const footerBlock = defineBlock<FooterProps>({
       headingId={`${blockId}-heading`}
       heading={props.heading}
       headingLevel={2}
+      headingPlacement="visually-hidden"
       hidden={props.hidden}
       data-setup={props.setup}
     >
