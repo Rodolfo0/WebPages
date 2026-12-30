@@ -88,6 +88,8 @@ El historial conserva hasta 20 cambios recientes como diferencias reversibles
 del `SiteDocument`, no como copias completas. El modo de vista previa y la
 visibilidad del panel son preferencias locales y no forman parte del historial
 ni del documento que se guarda.
+Los cambios seguidos de un mismo campo de texto forman una sola entrada; una pausa
+de dos segundos o editar otro campo empieza una nueva.
 Los cambios se pueden deshacer con `Ctrl+Z` y rehacer con `Ctrl+Y` o `Ctrl+Shift+Z`.
 El hook global de Mantine los activa también mientras se editan campos de texto.
 Los comandos se registran con una combinación y un ámbito (`global`, `editor`,

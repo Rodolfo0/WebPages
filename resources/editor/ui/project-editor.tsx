@@ -64,6 +64,13 @@ type SaveDraftResponse = {
 type SaveStatus = 'saved' | 'saving' | 'error' | 'conflict';
 
 const AUTOSAVE_DELAY_MS = 600;
+/** Edits to the same text field closer than this pause are undone together. */
+const HISTORY_GROUP_PAUSE_MS = 2000;
+
+/** Read only from edit handlers; rendering never depends on the clock. */
+function currentTime() {
+  return Date.now();
+}
 
 class DraftConflictError extends Error {}
 
@@ -81,6 +88,12 @@ type BlockSelection = {
 
 type DropTarget = BlockSelection & { position: 'before' | 'after' };
 type HistoryEntry = { delta: Delta };
+type History = {
+  past: HistoryEntry[];
+  future: HistoryEntry[];
+  /** Text field whose edits the newest entry collects, and when it last changed. */
+  group?: { key: string; at: number };
+};
 type EditorCommandScope = 'global' | 'editor' | 'canvas' | 'text-entry';
 type EditorCommand = {
   id: string;
@@ -330,7 +343,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
   const [selection, setSelection] = useState<BlockSelection | null>(null);
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [sectionsPanelVisible, setSectionsPanelVisible] = useState(true);
-  const [history, setHistory] = useState<{ past: HistoryEntry[]; future: HistoryEntry[] }>({ past: [], future: [] });
+  const [history, setHistory] = useState<History>({ past: [], future: [] });
   const [catalogOpened, setCatalogOpened] = useState(false);
   const [siteDetailsOpened, setSiteDetailsOpened] = useState(false);
   const [blockPendingDelete, setBlockPendingDelete] = useState<{ pageId: string; blockId: string; label: string } | null>(null);
@@ -375,15 +388,25 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
   const imagePickerFileInputRef = useRef<HTMLInputElement | null>(null);
   const sectionsPanelRef = useRef<HTMLDivElement | null>(null);
 
-  function commitDocument(nextDocument: SiteDocument) {
+  /** Pass the edited text field as `groupKey` so a run of keystrokes becomes one history entry. */
+  function commitDocument(nextDocument: SiteDocument, groupKey?: string) {
     if (!editorData || JSON.stringify(nextDocument) === JSON.stringify(editorData.draftDocument)) return;
-    const delta = editorDiff.diff(editorData.draftDocument, nextDocument);
-    if (!delta) return;
-    const entry: HistoryEntry = { delta };
-    setHistory((current) => ({
-      past: [...current.past, entry].slice(-20),
+    const now = currentTime();
+    const { group } = history;
+    const openEntry = groupKey && group?.key === groupKey && now - group.at < HISTORY_GROUP_PAUSE_MS
+      ? history.past.at(-1)
+      : undefined;
+    const previousDocument = openEntry
+      ? editorDiff.unpatch(structuredClone(editorData.draftDocument), openEntry.delta) as SiteDocument
+      : editorData.draftDocument;
+    const delta = editorDiff.diff(previousDocument, nextDocument);
+    const past = openEntry ? history.past.slice(0, -1) : history.past;
+    // Without a delta the text is back where the group started, so there is nothing left to undo.
+    setHistory({
+      past: delta ? [...past, { delta }].slice(-20) : past,
       future: [],
-    }));
+      group: groupKey && delta ? { key: groupKey, at: now } : undefined,
+    });
     if (saveStatus !== 'conflict') {
       setSaveStatus('saving');
       setSaveError('');
@@ -394,7 +417,8 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
   function changeSiteDetails(details: SiteDetails) {
     if (!editorData?.project.canEdit) return null;
     try {
-      commitDocument(updateSiteDetails(editorData.draftDocument, details));
+      const field = details.title !== editorData.draftDocument.site.title ? 'title' : 'description';
+      commitDocument(updateSiteDetails(editorData.draftDocument, details), `site:${field}`);
       return null;
     } catch (error) {
       if (error instanceof SiteDetailsValidationError) return error.fields;
@@ -491,7 +515,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       hidden: 'Ocultar sección', accentColor: 'Color de énfasis', anchor: 'Ancla',
       entries: 'Entradas', items: 'Elementos', socials: 'Redes sociales', links: 'Enlaces',
       columns: 'Columnas', linkStyle: 'Estilo de enlaces', title: 'Título', summary: 'Resumen',
-      quote: 'Opinión', person: 'Persona', role: 'Cargo', period: 'Periodo', description: 'Descripción',
+      quote: 'Opinión', person: 'Persona', role: 'Cargo', author: 'Autor', organization: 'Empresa', period: 'Periodo', description: 'Descripción',
       url: 'Enlace', linkLabel: 'Texto del enlace', label: 'Etiqueta', name: 'Nombre',
       formEnabled: 'Formulario de contacto', formSubmitLabel: 'Botón del formulario',
       formSuccessMessage: 'Mensaje de confirmación',
@@ -499,7 +523,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
     return labels[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
   }
 
-  function updatePropertyDraft(nextDraft: BlockProps) {
+  function updatePropertyDraft(nextDraft: BlockProps, groupKey?: string) {
     setPropertyDraft(nextDraft);
     if (!editorData || !selection || !selectedBlock) return;
 
@@ -516,7 +540,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
         selection.blockId,
         nextDraft,
       );
-      commitDocument(nextDocument);
+      commitDocument(nextDocument, groupKey);
       setPropertyErrors({});
     } catch (error) {
       if (error instanceof BlockPropsValidationError) {
@@ -551,6 +575,8 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       quote: 500,
       person: 80,
       role: 80,
+      author: 80,
+      organization: 80,
       period: 40,
       description: 400,
       summary: 300,
@@ -569,7 +595,11 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
     return limits[key];
   }
 
-  function updateNestedProperty(path: (string | number)[], value: JsonValue) {
+  function updateTextProperty(path: (string | number)[], value: JsonValue) {
+    updateNestedProperty(path, value, JSON.stringify([selection, path]));
+  }
+
+  function updateNestedProperty(path: (string | number)[], value: JsonValue, groupKey?: string) {
     if (!propertyDraft || path.length === 0) return;
     const nextDraft = structuredClone(propertyDraft);
     let target = nextDraft as unknown as Record<string | number, JsonValue>;
@@ -577,7 +607,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       target = target[path[index]] as unknown as Record<string | number, JsonValue>;
     }
     target[path[path.length - 1]] = value;
-    updatePropertyDraft(nextDraft);
+    updatePropertyDraft(nextDraft, groupKey);
   }
 
   async function uploadImage(file: File | null, targetPath: (string | number)[] = ['imageAssetId']) {
@@ -884,9 +914,9 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
             value={value}
             disabled={!editorData?.project.canEdit}
             data={[
-              { value: 'default', label: 'Default' },
-              { value: 'modern', label: 'Modern' },
-              { value: 'artsy', label: 'Artsy' },
+              { value: 'default', label: 'Clásico' },
+              { value: 'modern', label: 'Moderno' },
+              { value: 'artsy', label: 'Artístico' },
             ]}
             error={error}
             onChange={(nextValue) => updateNestedProperty(path, nextValue ?? 'default')}
@@ -1000,7 +1030,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
       }
       if (key === 'linkStyle') {
         return (
-          <Select key={path.join('.')} label={label} value={value} data={['text', 'buttons']}
+          <Select key={path.join('.')} label={label} value={value} data={[{ value: 'text', label: 'Texto' }, { value: 'buttons', label: 'Botones' }]}
             disabled={!editorData?.project.canEdit}
             error={error} onChange={(nextValue) => updateNestedProperty(path, nextValue ?? 'text')} />
         );
@@ -1011,7 +1041,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
           <Textarea key={path.join('.')} label={label} value={value} autosize minRows={2} maxRows={8}
             description={maxLength ? `${characterCount} caracteres` : undefined}
             maxLength={maxLength} disabled={!editorData?.project.canEdit}
-            error={error} onChange={(event) => updateNestedProperty(path, event.currentTarget.value)} />
+            error={error} onChange={(event) => updateTextProperty(path, event.currentTarget.value)} />
         );
       }
       return (
@@ -1025,7 +1055,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
           required={imageAltRequired}
           value={value}
           error={error}
-          onChange={(event) => updateNestedProperty(path, event.currentTarget.value)}
+          onChange={(event) => updateTextProperty(path, event.currentTarget.value)}
         />
       );
     }
@@ -1038,7 +1068,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
             value={(value as string[]).join('\n')} autosize minRows={3}
             disabled={!editorData?.project.canEdit}
             error={error}
-            onChange={(event) => updateNestedProperty(path, event.currentTarget.value.split('\n').map((item) => item))} />
+            onChange={(event) => updateTextProperty(path, event.currentTarget.value.split('\n'))} />
         );
       }
       return (
@@ -1530,7 +1560,7 @@ function ProjectEditorSession({ projectId }: { projectId: string }) {
                   <div>
                     <Title order={2} className={styles.panelHeading}>Estructura</Title>
                     <Text className={styles.panelDescription} mt={4}>
-                      {editorData.project.canEdit ? 'Edición local' : 'Solo lectura'}
+                      {editorData.project.canEdit ? 'Los cambios se guardan automáticamente' : 'Solo lectura'}
                     </Text>
                     {editorData.project.canEdit && (
                       <Text className={styles.panelHint} mt="xs">

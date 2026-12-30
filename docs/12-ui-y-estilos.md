@@ -32,6 +32,7 @@ El proveedor de Mantine pertenece al layout privado de `/app` en `app/app/layout
 - El componente de un bloque y sus estilos son una unidad. Usa clases con alcance al bloque mediante CSS Modules o una hoja de estilos propia del renderizador; no dependas de selectores globales del dashboard.
 - Los bloques reciben contenido y tokens del tema desde `SiteDocument`. Su apariencia no depende del tema de Mantine, de componentes Mantine ni de clases del shell privado.
 - El canvas del editor reutiliza el mismo componente React del bloque que usa el renderizador público. El editor aporta controles de selección fuera del contenido del bloque; no modifica ni reemplaza su skin.
+- Cada sección es un contenedor (`container-type: inline-size`). Los bloques usan `@container` y unidades `cqi`, no media queries ni `vw`, para que la vista móvil del editor coincida con un teléfono.
 - Si un bloque usa utilidades Tailwind, el paquete de estilos del renderizador público debe incluir el CSS generado para esas utilidades. No basta con que Tailwind esté cargado por el dashboard. La futura exportación Astro debe incluir los estilos equivalentes de los bloques que exporta.
 - Mantén los estilos de aplicación y los estilos públicos en entradas separadas. Cada renderizador importa los estilos que necesita; ningún bloque importa CSS del dashboard para completar su presentación.
 

@@ -43,11 +43,12 @@ export type BlockHeadingProps = {
   id: string;
   level: HeadingLevel;
   children: string;
+  visuallyHidden?: boolean;
 };
 
-export function BlockHeading({ id, level, children }: BlockHeadingProps) {
+export function BlockHeading({ id, level, children, visuallyHidden = false }: BlockHeadingProps) {
   const Tag = `h${level}` as 'h1' | 'h2' | 'h3';
-  return <Tag id={id} className={styles.heading}>{children}</Tag>;
+  return <Tag id={id} className={visuallyHidden ? styles.visuallyHidden : styles.heading}>{children}</Tag>;
 }
 
 export type BlockSectionProps = {
@@ -66,6 +67,11 @@ export type BlockSectionProps = {
   /** Visible text of the heading. It doubles as the accessible name of the section. */
   heading: string;
   headingLevel: HeadingLevel;
+  /**
+   * Where the heading is rendered. `frame` puts it above the content; `visually-hidden` keeps it only
+   * as the accessible name; `content` means the block renders its own `BlockHeading` with `headingId`.
+   */
+  headingPlacement?: 'frame' | 'visually-hidden' | 'content';
   /** Hides the heading and the content from view while keeping the section in the document. */
   hidden: boolean;
   /** Optional class name attached to the section element. */
@@ -89,6 +95,7 @@ export function BlockSection({
   headingId,
   heading,
   headingLevel,
+  headingPlacement = 'frame',
   hidden,
   className,
   'data-setup': dataSetup,
@@ -108,9 +115,11 @@ export function BlockSection({
       style={{ ...blockThemeStyle(theme), textAlign: align } as CSSProperties}
     >
       <div className={styles.inner}>
-        <BlockHeading id={headingId} level={headingLevel}>
-          {heading}
-        </BlockHeading>
+        {headingPlacement === 'content' ? null : (
+          <BlockHeading id={headingId} level={headingLevel} visuallyHidden={headingPlacement === 'visually-hidden'}>
+            {heading}
+          </BlockHeading>
+        )}
         <div className={styles.body}>{children}</div>
       </div>
     </section>
